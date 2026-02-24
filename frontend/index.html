@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aegis AI - Disaster Prediction Platform</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Roboto font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Ionicons (used for icons) -->
+    <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+    
+    <!-- Leaflet.js CSS and JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet.markercluster CSS and JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            color: #0f172a; /* slate-900 */
+        }
+        
+        /* Video background styles */
+        .hero-video-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+        }
+        
+        /* High quality video rendering */
+        video {
+            image-rendering: high-quality;
+            image-rendering: -webkit-optimize-contrast;
+            transform: translateZ(0);
+            backface-visibility: hidden;
+        }
+        
+        .hero-video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%);
+            z-index: 1;
+        }
+        
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; /* slate-200 */ }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; /* slate-400 */ border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; /* slate-500 */ }
+
+        /* Pulsing dot animations */
+        @keyframes pulse-red {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+        }
+        .pulse-red-dot {
+            animation: pulse-red 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            box-shadow: 0 0 10px #f87171, 0 0 20px #f87171;
+        }
+        @keyframes pulse-orange {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+        }
+        .pulse-orange-dot {
+            animation: pulse-orange 1.7s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            box-shadow: 0 0 10px #fb923c, 0 0 20px #fb923c;
+        }
+        
+        /* Fade-in animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .new-alert-animation { animation: fadeIn 0.5s ease-out; }
+        
+        .animate-fade-in {
+            animation: fadeIn 1.2s ease-out;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-bounce {
+            animation: bounce 2s infinite;
+        }
+        
+        /* Leaflet Map Styles */
+        #threat-map {
+            height: 100%;
+            width: 100%;
+            z-index: 1;
+        }
+        
+        .leaflet-container {
+            height: 100%;
+            width: 100%;
+            border-radius: 0.375rem;
+            background: #f1f5f9;
+        }
+        
+        /* Custom Marker Styles */
+        .marker-critical {
+            width: 20px;
+            height: 20px;
+            background-color: #ef4444;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #ef4444, 0 0 30px #ef4444;
+            animation: pulse-red 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .marker-high {
+            width: 18px;
+            height: 18px;
+            background-color: #f97316;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 12px #f97316, 0 0 24px #f97316;
+            animation: pulse-orange 1.7s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .marker-medium {
+            width: 16px;
+            height: 16px;
+            background-color: #eab308;
+            border: 2px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #eab308;
+        }
+        
+        /* Leaflet Popup Styles */
+        .leaflet-popup-content-wrapper {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 0;
+        }
+        
+        .leaflet-popup-content {
+            margin: 0;
+            padding: 1rem;
+            min-width: 200px;
+        }
+        
+        .leaflet-popup-tip {
+            background: white;
+        }
+        
+        /* Cluster Icon Styles */
+        .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large {
+            background-color: rgba(14, 165, 233, 0.6);
+            border-radius: 50%;
+        }
+        
+        .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
+            background-color: rgba(14, 165, 233, 0.8);
+            border-radius: 50%;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Loading Overlay */
+        .map-loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            border-radius: 0.375rem;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header Navigation -->
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex-shrink-0 flex items-center">
+                    <span class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-sky-500 to-sky-400">
+                        Aegis AI
+                    </span>
+                </div>
+                
+                <!-- Desktop Navigation Links -->
+                <div class="hidden md:flex md:items-center md:space-x-8">
+                    <a href="#dashboard" class="text-slate-600 hover:text-sky-600 transition-colors px-3 py-2 rounded-md text-sm font-medium">Dashboard</a>
+                    <a href="#features" class="text-slate-600 hover:text-sky-600 transition-colors px-3 py-2 rounded-md text-sm font-medium">Features</a>
+                    <a href="#about" class="text-slate-600 hover:text-sky-600 transition-colors px-3 py-2 rounded-md text-sm font-medium">About</a>
+                    <a href="#contact" class="text-slate-600 hover:text-sky-600 transition-colors px-3 py-2 rounded-md text-sm font-medium">Contact</a>
+                </div>
+                
+                <!-- CTA Buttons -->
+                <div class="flex items-center space-x-3">
+                    <a href="login.html" class="text-slate-600 hover:text-sky-600 font-medium px-3 py-2">Login</a>
+                    <a href="signup.html" class="bg-sky-500 hover:bg-sky-600 text-white font-semibold px-4 py-2 rounded-lg shadow-md transition-all duration-300 transform hover:scale-105">
+                        Get Started
+                    </a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow">
+        
+        <!-- Hero Section -->
+        <section class="relative min-h-screen flex items-center justify-center overflow-hidden">
+            <!-- Background Video -->
+            <video autoplay muted loop playsinline preload="auto" class="hero-video-bg">
+                <source src="../imgorvideos/Climate_Change_Video_Generation.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+            
+            <!-- Overlay -->
+            <div class="hero-video-overlay"></div>
+            
+            <!-- Content -->
+            <div class="hero-content w-full px-4 sm:px-6 lg:px-8">
+                <div class="max-w-7xl mx-auto text-center">
+                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white leading-tight drop-shadow-2xl mb-6 animate-fade-in">
+                        Predict. Prepare. Protect.
+                    </h1>
+                    <p class="mt-4 max-w-3xl mx-auto text-lg md:text-xl text-slate-100 drop-shadow-lg font-light leading-relaxed">
+                        Aegis is an integrated AI platform processing satellite, seismic, and oceanic data to predict natural disasters with unparalleled accuracy.
+                    </p>
+                    
+                    <div class="mt-12 flex flex-col sm:flex-row justify-center gap-4">
+                        <a href="#dashboard" class="bg-gradient-to-r from-sky-500 to-sky-600 hover:from-sky-600 hover:to-sky-700 text-white font-bold py-4 px-10 rounded-lg text-lg shadow-2xl transform transition-all hover:scale-105 hover:shadow-sky-500/50">
+                            View Live Dashboard
+                        </a>
+                        <a href="#features" class="bg-white/90 hover:bg-white text-slate-800 font-bold py-4 px-10 rounded-lg text-lg shadow-2xl transform transition-all hover:scale-105 backdrop-blur-sm border-2 border-white/50">
+                            Learn More
+                        </a>
+                    </div>
+                    
+                    <!-- Scroll Indicator -->
+                    <div class="mt-16 animate-bounce">
+                        <svg class="w-6 h-6 mx-auto text-white opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Dashboard Section -->
+        <section id="dashboard" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <h2 class="text-3xl font-bold text-center mb-12 text-slate-900">Global Risk Dashboard</h2>
+            
+            <!-- City Search Bar -->
+            <div class="mb-8 max-w-2xl mx-auto">
+                <div class="flex gap-3">
+                    <input type="text" 
+                           id="city-input" 
+                           placeholder="Enter city name (e.g., Mumbai, London, Tokyo)" 
+                           class="flex-1 px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:border-transparent outline-none text-slate-900"
+                           onkeypress="if(event.key === 'Enter') fetchCityPrediction()">
+                    <button onclick="fetchCityPrediction()" 
+                            class="bg-sky-500 hover:bg-sky-600 text-white font-semibold px-6 py-3 rounded-lg shadow-md transition-all duration-300 transform hover:scale-105">
+                        Analyze
+                    </button>
+                </div>
+                <p id="prediction-status" class="mt-2 text-sm text-slate-600 text-center"></p>
+            </div>
+            
+            <div class="flex flex-col lg:flex-row gap-6">
+                
+                <!-- Left Column: Map and Data Feeds -->
+                <div class="lg:w-2/3 flex flex-col gap-6">
+                    <!-- Interactive Threat Map -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-slate-100 relative overflow-hidden">
+                        <h3 class="text-xl font-semibold mb-4 text-slate-900">Live Threat Map</h3>
+                        <div class="w-full h-96 lg:h-[500px] rounded-md relative">
+                            <!-- Loading Overlay -->
+                            <div id="map-loading" class="map-loading-overlay">
+                                <ion-icon name="sync-outline" class="text-5xl text-sky-500 spinner"></ion-icon>
+                                <p class="mt-4 text-slate-600 font-medium">Loading threat map...</p>
+                            </div>
+                            <!-- Leaflet Map Container -->
+                            <div id="threat-map" class="w-full h-full rounded-md"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Database Statistics -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-slate-100 mb-6">
+                        <h3 class="text-xl font-semibold mb-4 text-slate-900">Database Statistics</h3>
+                        <div id="db-statistics" class="grid grid-cols-2 gap-4">
+                            <div class="bg-sky-50 p-3 rounded-lg text-center">
+                                <p class="text-2xl font-bold text-sky-600" id="stat-predictions">-</p>
+                                <p class="text-xs text-slate-600">Total Predictions</p>
+                            </div>
+                            <div class="bg-orange-50 p-3 rounded-lg text-center">
+                                <p class="text-2xl font-bold text-orange-600" id="stat-high-risk">-</p>
+                                <p class="text-xs text-slate-600">High Risk Alerts</p>
+                            </div>
+                            <div class="bg-green-50 p-3 rounded-lg text-center">
+                                <p class="text-2xl font-bold text-green-600" id="stat-cities">-</p>
+                                <p class="text-xs text-slate-600">Cities Analyzed</p>
+                            </div>
+                            <div class="bg-purple-50 p-3 rounded-lg text-center">
+                                <p class="text-2xl font-bold text-purple-600" id="stat-sms">-</p>
+                                <p class="text-xs text-slate-600">SMS Alerts Sent</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Live Data Feed -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-slate-100">
+                        <h3 class="text-xl font-semibold mb-4 text-slate-900">Live Data Feed</h3>
+                        <div id="data-feed-log" class="h-64 overflow-y-auto pr-2 space-y-2">
+                            <!-- JS will populate this -->
+                            <p class="font-mono text-sm text-slate-500 animate-pulse">Initializing data stream...</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right Column: Active Alerts -->
+                <div class="lg:w-1/3">
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-slate-100 sticky top-24">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-semibold text-slate-900">Active Alerts</h3>
+                            <button onclick="loadHistoryAlerts()" class="text-sm text-sky-600 hover:text-sky-700 font-medium">
+                                📜 History
+                            </button>
+                        </div>
+                        <div id="active-alerts-container" class="space-y-4 h-[750px] overflow-y-auto pr-2">
+                            <!-- JS will populate this with alert cards -->
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section id="features" class="bg-sky-50 py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-3xl font-bold text-center text-slate-900 mb-16">Platform Features</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    
+                    <!-- Feature Card 1 -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg transform transition-all hover:scale-105 hover:shadow-xl">
+                        <div class="flex items-center justify-center h-12 w-12 rounded-md bg-sky-500 text-white mb-4">
+                            <ion-icon name="satellite-outline" class="text-2xl"></ion-icon>
+                        </div>
+                        <h3 class="text-lg font-semibold text-slate-900 mb-2">Satellite Analysis</h3>
+                        <p class="text-slate-600">Real-time processing of satellite imagery (SAR, optical) to detect flood extents, wildfire spread, and atmospheric changes.</p>
+                    </div>
+                    
+                    <!-- Feature Card 2 -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg transform transition-all hover:scale-105 hover:shadow-xl">
+                        <div class="flex items-center justify-center h-12 w-12 rounded-md bg-sky-500 text-white mb-4">
+                            <ion-icon name="pulse-outline" class="text-2xl"></ion-icon>
+                        </div>
+                        <h3 class="text-lg font-semibold text-slate-900 mb-2">Seismic Sensing</h3>
+                        <p class="text-slate-600">Aggregation of global seismic sensor data to model tsunami risks and earthquake aftershock probabilities.</p>
+                    </div>
+
+                    <!-- Feature Card 3 -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg transform transition-all hover:scale-105 hover:shadow-xl">
+                        <div class="flex items-center justify-center h-12 w-12 rounded-md bg-sky-500 text-white mb-4">
+                            <ion-icon name="water-outline" class="text-2xl"></ion-icon>
+                        </div>
+                        <h3 class="text-lg font-semibold text-slate-900 mb-2">Oceanic Data</h3>
+                        <p class="text-slate-600">Monitoring of sea surface temperatures, currents, and buoy data to forecast cyclone intensity and storm surges.</p>
+                    </div>
+
+                    <!-- Feature Card 4 -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg transform transition-all hover:scale-105 hover:shadow-xl">
+                        <div class="flex items-center justify-center h-12 w-12 rounded-md bg-sky-500 text-white mb-4">
+                            <ion-icon name="paper-plane-outline" class="text-2xl"></ion-icon>
+                        </div>
+                        <h3 class="text-lg font-semibold text-slate-900 mb-2">Multi-Channel Alerts</h3>
+                        <p class="text-slate-600">Automated, timely alerts disseminated via SMS, email, public broadcast, and API integration for local authorities.</p>
+                    </div>
+                    
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="relative min-h-screen flex items-center justify-center overflow-hidden">
+            <!-- Background Video -->
+            <video autoplay muted loop playsinline preload="auto" class="absolute top-0 left-0 w-full h-full object-cover z-0">
+                <source src="../imgorvideos/WhatsApp Video 2025-11-13 at 9.23.12 AM.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+            
+            <!-- Overlay -->
+            <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-black/50 via-black/60 to-black/70 z-1"></div>
+            
+            <!-- Content -->
+            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+                <h2 class="text-5xl md:text-6xl font-bold text-center text-sky-100 mb-16 drop-shadow-2xl">About Aegis AI</h2>
+                <div class="flex flex-col items-center gap-12 max-w-5xl mx-auto">
+                    <div class="w-full text-center">
+                        <h3 class="text-4xl md:text-5xl font-semibold text-sky-200 mb-8 drop-shadow-xl">Our Mission</h3>
+                        <p class="text-slate-200 text-xl md:text-2xl mb-8 drop-shadow-lg leading-relaxed">
+                            Our mission is to leverage the power of artificial intelligence and comprehensive data analysis to build a more resilient world. We believe that by predicting natural disasters with greater accuracy, we can provide communities, governments, and organizations with the critical time they need to prepare, react, and save lives.
+                        </p>
+                        <p class="text-slate-200 text-xl md:text-2xl drop-shadow-lg leading-relaxed">
+                            Aegis AI was born from a passion for technology and a deep sense of responsibility to our planet and its inhabitants. This platform is our contribution to a safer, more predictable future.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer id="contact" class="bg-slate-100 border-t border-slate-200 pt-12 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h5 class="text-lg font-semibold text-slate-900 mb-4">Aegis AI</h5>
+                    <p class="text-slate-600">Predict. Prepare. Protect.</p>
+                </div>
+                <div>
+                    <h5 class="text-md font-semibold text-slate-800 mb-4">Quick Links</h5>
+                    <ul class="space-y-2">
+                        <li><a href="#dashboard" class="text-slate-600 hover:text-sky-600">Dashboard</a></li>
+                        <li><a href="#features" class="text-slate-600 hover:text-sky-600">Features</a></li>
+                        <li><a href="#about" class="text-slate-600 hover:text-sky-600">About Us</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="text-md font-semibold text-slate-800 mb-4">Legal</h5>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-slate-600 hover:text-sky-600">Privacy Policy</a></li>
+                        <li><a href="#" class="text-slate-600 hover:text-sky-600">Terms of Service</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="text-md font-semibold text-slate-800 mb-4">Contact</h5>
+                    <ul class="space-y-2">
+                        <li><a href="mailto:admin@aegis.ai" class="text-slate-600 hover:text-sky-600">admin@aegis.ai</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-8 border-t border-slate-200 pt-8 text-center">
+                <p class="text-slate-500">&copy; 2025 Aegis AI. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Modal Structure (Hidden by default) -->
+    <div id="alert-modal" class="fixed inset-0 bg-black bg-opacity-75 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-lg shadow-2xl max-w-2xl w-full p-6 relative transform transition-all scale-95 opacity-0" id="modal-content">
+            <!-- Content will be injected by JS -->
+            <h2 id="modal-title" class="text-2xl font-bold text-slate-900 mb-4"></h2>
+            <p id="modal-location" class="text-lg text-slate-700 mb-2"></p>
+            
+            <div id="modal-details" class="space-y-4 text-slate-700">
+                <!-- JS populates this -->
+            </div>
+            
+            <button id="close-modal-btn" class="absolute top-4 right-4 text-slate-500 hover:text-slate-900 transition-colors">
+                <ion-icon name="close-outline" class="text-3xl"></ion-icon>
+            </button>
+        </div>
+    </div>
+
+    <!-- SMS Alert Modal -->
+    <div id="sms-modal" class="fixed inset-0 bg-black bg-opacity-75 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-lg shadow-2xl max-w-md w-full p-6 relative transform transition-all scale-95 opacity-0" id="sms-modal-content">
+            <h2 class="text-2xl font-bold text-slate-900 mb-4">Send SMS Alert</h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">City</label>
+                    <input type="text" id="sms-city" placeholder="e.g., Mumbai" 
+                           class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:border-transparent outline-none">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Risk Score (0-1)</label>
+                    <input type="number" id="sms-risk" placeholder="e.g., 0.85" step="0.01" min="0" max="1"
+                           class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:border-transparent outline-none">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Alert Message</label>
+                    <textarea id="sms-message" placeholder="e.g., High flood risk detected" rows="3"
+                              class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:border-transparent outline-none resize-none"></textarea>
+                </div>
+                
+                <div id="sms-status" class="text-sm"></div>
+                
+                <div class="flex gap-3">
+                    <button onclick="sendSMSAlert()" 
+                            class="flex-1 bg-sky-500 hover:bg-sky-600 text-white font-semibold px-4 py-2 rounded-lg shadow-md transition-all">
+                        Send Alert
+                    </button>
+                    <button id="close-sms-modal-btn" 
+                            class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 transition-all">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- JavaScript for Simulation and API Integration -->
+    <script>
+        // --- Configuration ---
+        const API_BASE_URL = 'http://127.0.0.1:5000'; // Flask backend URL
+        
+        // --- Global Variables for Threat Map ---
+        let threatMap = null;
+        let clusterGroup = null;
+        const geocodeCache = new Map(); // Cache for geocoded coordinates
+        let lastGeocodeTime = 0; // For rate limiting Nominatim API
+        const predictionsCache = new Map(); // Cache predictions by ID for modal access
+
+        // --- Threat Map Functions ---
+        
+        // Initialize Leaflet.js map
+        function initializeThreatMap() {
+            if (threatMap) {
+                console.log('Map already initialized');
+                return;
+            }
+            
+            // Check if Leaflet is loaded
+            if (typeof L === 'undefined') {
+                console.error('Leaflet library not loaded yet');
+                setTimeout(initializeThreatMap, 200);
+                return;
+            }
+            
+            const mapContainer = document.getElementById('threat-map');
+            if (!mapContainer) {
+                console.error('Map container not found');
+                return;
+            }
+            
+            console.log('Initializing Leaflet map...');
+            console.log('Container dimensions:', mapContainer.offsetWidth, 'x', mapContainer.offsetHeight);
+            
+            try {
+                // Create map centered at world view
+                threatMap = L.map('threat-map', {
+                    center: [20, 0],
+                    zoom: 2,
+                    minZoom: 2,
+                    maxZoom: 18,
+                    zoomControl: true,
+                    scrollWheelZoom: true
+                });
+                
+                console.log('Map object created');
+                
+                // Add OpenStreetMap tiles
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                    maxZoom: 19
+                }).addTo(threatMap);
+                
+                console.log('Tiles added');
+                
+                // Create marker cluster group
+                clusterGroup = L.markerClusterGroup({
+                    maxClusterRadius: 80,
+                    spiderfyOnMaxZoom: true,
+                    showCoverageOnHover: false,
+                    zoomToBoundsOnClick: true,
+                    iconCreateFunction: function(cluster) {
+                        const count = cluster.getChildCount();
+                        return L.divIcon({
+                            html: '<div class="cluster-icon">' + count + '</div>',
+                            className: 'custom-cluster-icon',
+                            iconSize: L.point(40, 40)
+                        });
+                    }
+                });
+                
+                console.log('Cluster group created');
+                
+                // Hide loading overlay after map is ready
+                const loadingOverlay = document.getElementById('map-loading');
+                if (loadingOverlay) {
+                    setTimeout(() => {
+                        loadingOverlay.style.display = 'none';
+                        // Force map to recalculate size
+                        if (threatMap) {
+                            threatMap.invalidateSize();
+                        }
+                    }, 500);
+                }
+                
+                console.log('✅ Threat map initialized successfully');
+            } catch (error) {
+                console.error('❌ Error initializing map:', error);
+                const loadingOverlay = document.getElementById('map-loading');
+                if (loadingOverlay) {
+                    loadingOverlay.innerHTML = '<p class="text-red-600 text-center">Error loading map: ' + error.message + '</p>';
+                }
+            }
+        }
+        
+        // Geocode city name to coordinates using Nominatim API
+        async function geocodeCity(cityName) {
+            // Check cache first
+            if (geocodeCache.has(cityName)) {
+                return geocodeCache.get(cityName);
+            }
+            
+            // Rate limiting: 1 request per second
+            const now = Date.now();
+            const timeSinceLastRequest = now - lastGeocodeTime;
+            if (timeSinceLastRequest < 1000) {
+                await new Promise(resolve => setTimeout(resolve, 1000 - timeSinceLastRequest));
+            }
+            lastGeocodeTime = Date.now();
+            
+            try {
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(cityName)}&format=json&limit=1`,
+                    {
+                        headers: {
+                            'User-Agent': 'ClimateDisasterSystem/1.0'
+                        }
+                    }
+                );
+                
+                const data = await response.json();
+                
+                if (data && data.length > 0) {
+                    const coords = {
+                        lat: parseFloat(data[0].lat),
+                        lon: parseFloat(data[0].lon)
+                    };
+                    // Cache the result
+                    geocodeCache.set(cityName, coords);
+                    return coords;
+                }
+                
+                console.warn(`Could not geocode city: ${cityName}`);
+                return null;
+            } catch (error) {
+                console.error(`Error geocoding ${cityName}:`, error);
+                return null;
+            }
+        }
+        
+        // Add marker to map for a prediction
+        function addMarkerToMap(prediction, lat, lon) {
+            if (!threatMap || !clusterGroup) return;
+            
+            // Determine marker color based on risk level
+            const riskValue = parseFloat(prediction.risk_percentage) / 100;
+            let markerClass = 'marker-medium';
+            let riskLevel = 'Medium';
+            
+            if (riskValue >= 0.7) {
+                markerClass = 'marker-critical';
+                riskLevel = 'Critical';
+            } else if (riskValue >= 0.4) {
+                markerClass = 'marker-high';
+                riskLevel = 'High';
+            }
+            
+            // Create custom div icon
+            const icon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div class="${markerClass}"></div>`,
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+            
+            // Create marker
+            const marker = L.marker([lat, lon], { icon: icon });
+            
+            // Format timestamp
+            const timestamp = new Date(prediction.timestamp).toLocaleString();
+            
+            // Create popup content
+            const popupContent = `
+                <div class="map-popup">
+                    <h3 class="font-bold text-lg mb-2">${prediction.city}</h3>
+                    <p class="mb-1"><strong>Risk Level:</strong> <span class="risk-${riskLevel.toLowerCase()}">${riskLevel}</span></p>
+                    <p class="mb-1"><strong>Risk:</strong> ${prediction.risk_percentage}%</p>
+                    <p class="mb-2 text-sm text-gray-600">${timestamp}</p>
+                    <button onclick="openDBModal(${prediction.id})" class="popup-button">
+                        View Details
+                    </button>
+                </div>
+            `;
+            
+            marker.bindPopup(popupContent);
+            
+            // Add marker to cluster group
+            clusterGroup.addLayer(marker);
+        }
+        
+        // Refresh threat map with latest predictions
+        async function refreshThreatMap() {
+            if (!threatMap || !clusterGroup) {
+                console.warn('Map not initialized, skipping refresh');
+                return;
+            }
+            
+            console.log('Refreshing threat map...');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/history?limit=50`);
+                const data = await response.json();
+                
+                if (!data.predictions || data.predictions.length === 0) {
+                    console.log('No predictions to display on map');
+                    return;
+                }
+                
+                // Cache all predictions for modal access
+                data.predictions.forEach(pred => {
+                    predictionsCache.set(pred.id, pred);
+                });
+                
+                // Clear existing markers
+                clusterGroup.clearLayers();
+                
+                // Add markers for each prediction
+                for (const prediction of data.predictions) {
+                    const coords = await geocodeCity(prediction.city);
+                    if (coords) {
+                        addMarkerToMap(prediction, coords.lat, coords.lon);
+                    }
+                }
+                
+                // Add cluster group to map
+                if (!threatMap.hasLayer(clusterGroup)) {
+                    clusterGroup.addTo(threatMap);
+                }
+                
+                console.log(`Added ${clusterGroup.getLayers().length} markers to map`);
+            } catch (error) {
+                console.error('Error refreshing threat map:', error);
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const dataFeedLog = document.getElementById('data-feed-log');
+            const alertsContainer = document.getElementById('active-alerts-container');
+
+            // Alert Modal
+            const modal = document.getElementById('alert-modal');
+            const modalContent = document.getElementById('modal-content');
+            const modalTitle = document.getElementById('modal-title');
+            const modalLocation = document.getElementById('modal-location');
+            const modalDetails = document.getElementById('modal-details');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            
+            // SMS Modal
+            const smsModal = document.getElementById('sms-modal');
+            const smsModalContent = document.getElementById('sms-modal-content');
+            const closeSmsModalBtn = document.getElementById('close-sms-modal-btn');
+            
+            // --- Utility Functions ---
+            
+            // Get color class based on level (LIGHT THEME)
+            const getColorClasses = (level) => {
+                switch(level) {
+                    case 'Critical': return { border: 'border-red-500', bg: 'bg-red-50', text: 'text-red-700', hover: 'hover:bg-red-100' };
+                    case 'High': return { border: 'border-orange-500', bg: 'bg-orange-50', text: 'text-orange-700', hover: 'hover:bg-orange-100' };
+                    case 'Medium': return { border: 'border-yellow-500', bg: 'bg-yellow-50', text: 'text-yellow-700', hover: 'hover:bg-yellow-100' };
+                    default: return { border: 'border-gray-500', bg: 'bg-gray-50', text: 'text-gray-700', hover: 'hover:bg-gray-100' };
+                }
+            };
+
+            const closeModal = () => {
+                modalContent.classList.add('scale-95', 'opacity-0');
+                modalContent.classList.remove('scale-100', 'opacity-100');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                }, 300);
+            };
+
+            closeModalBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+            
+            // SMS Modal Controls
+            closeSmsModalBtn.addEventListener('click', closeSMSModal);
+            smsModal.addEventListener('click', (e) => {
+                if (e.target === smsModal) {
+                    closeSMSModal();
+                }
+            });
+            
+            // Initialize with a welcome message
+            dataFeedLog.innerHTML = '<p class="font-mono text-sm text-slate-500">Ready to analyze disaster risks. Enter a city name above to begin.</p>';
+            
+            // Initialize threat map after a short delay to ensure Leaflet is loaded
+            setTimeout(() => {
+                initializeThreatMap();
+            }, 100);
+            
+            // Load initial statistics and history (this will also populate the map)
+            loadStatistics();
+            setTimeout(() => {
+                loadRecentAlerts();
+            }, 300);
+            
+            // Refresh statistics every 30 seconds
+            setInterval(loadStatistics, 30000);
+            
+            // Refresh threat map every 60 seconds
+            setInterval(refreshThreatMap, 60000);
+        });
+        
+        // --- API Integration Functions ---
+        
+        // Fetch city prediction from Flask backend
+        async function fetchCityPrediction() {
+            const cityInput = document.getElementById('city-input');
+            const statusEl = document.getElementById('prediction-status');
+            const city = cityInput.value.trim();
+            
+            if (!city) {
+                statusEl.textContent = '⚠️ Please enter a city name';
+                statusEl.className = 'mt-2 text-sm text-orange-600 text-center';
+                return;
+            }
+            
+            statusEl.textContent = '⏳ Fetching live weather data...';
+            statusEl.className = 'mt-2 text-sm text-sky-600 text-center animate-pulse';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/predict?city=${encodeURIComponent(city)}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    statusEl.textContent = `❌ Error: ${data.error}`;
+                    statusEl.className = 'mt-2 text-sm text-red-600 text-center';
+                    return;
+                }
+                
+                // Display success message
+                statusEl.textContent = `✅ Data loaded for ${data.city}`;
+                statusEl.className = 'mt-2 text-sm text-green-600 text-center';
+                
+                // Add to data feed
+                const timestamp = new Date().toLocaleTimeString();
+                const dataFeedLog = document.getElementById('data-feed-log');
+                const entry = document.createElement('p');
+                entry.className = 'font-mono text-sm text-slate-600 new-alert-animation';
+                entry.innerHTML = `<span class="text-sky-600">[${timestamp}]</span> Live data received for ${data.city}: Temp=${data.Temperature}°C, Humidity=${data.Humidity}%, Wind=${data.WindSpeed}m/s, Rain=${data.Rainfall}mm`;
+                dataFeedLog.prepend(entry);
+                
+                // Create alert card based on API data
+                createAlertFromAPI(data);
+                
+                // Clear input
+                cityInput.value = '';
+                
+            } catch (error) {
+                console.error('API Error:', error);
+                statusEl.textContent = `❌ Failed to connect to backend. Make sure Flask server is running.`;
+                statusEl.className = 'mt-2 text-sm text-red-600 text-center';
+            }
+        }
+        
+        // Create alert card from API response
+        function createAlertFromAPI(data) {
+            const alertsContainer = document.getElementById('active-alerts-container');
+            const overallRisk = data.Overall_Risk;
+            
+            // Determine alert level and colors
+            let level, colors, eventType;
+            if (overallRisk >= 0.7) {
+                level = 'Critical';
+                eventType = 'Multi-Hazard Alert';
+                colors = { border: 'border-red-500', bg: 'bg-red-50', text: 'text-red-700', hover: 'hover:bg-red-100' };
+            } else if (overallRisk >= 0.4) {
+                level = 'High';
+                eventType = 'Weather Warning';
+                colors = { border: 'border-orange-500', bg: 'bg-orange-50', text: 'text-orange-700', hover: 'hover:bg-orange-100' };
+            } else {
+                level = 'Medium';
+                eventType = 'Weather Advisory';
+                colors = { border: 'border-yellow-500', bg: 'bg-yellow-50', text: 'text-yellow-700', hover: 'hover:bg-yellow-100' };
+            }
+            
+            const card = document.createElement('div');
+            card.className = `border-l-4 ${colors.border} ${colors.bg} p-4 rounded-lg shadow-md cursor-pointer transition-all ${colors.hover} new-alert-animation`;
+            card.dataset.title = `${eventType} (${level})`;
+            card.dataset.location = data.city;
+            card.dataset.apiData = JSON.stringify(data);
+            
+            card.innerHTML = `
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-lg font-semibold text-slate-900">${eventType}</h4>
+                    <span class="${colors.text} font-bold text-sm">${level}</span>
+                </div>
+                <p class="text-slate-700 text-sm mb-2 flex items-center">
+                    <ion-icon name="location-outline" class="mr-1"></ion-icon> ${data.city}
+                </p>
+                <p class="text-slate-600 text-sm mb-1">Overall Risk: ${(overallRisk * 100).toFixed(0)}%</p>
+                <p class="text-slate-500 text-xs flex items-center">
+                    <ion-icon name="time-outline" class="mr-1"></ion-icon> ${new Date().toLocaleString()}
+                </p>
+            `;
+            
+            card.addEventListener('click', () => openAPIModal(card));
+            alertsContainer.prepend(card);
+            
+            // Auto-trigger SMS modal for critical alerts
+            if (overallRisk >= 0.7) {
+                setTimeout(() => {
+                    document.getElementById('sms-city').value = data.city;
+                    document.getElementById('sms-risk').value = overallRisk.toFixed(2);
+                    document.getElementById('sms-message').value = data.Alert_Level;
+                    openSMSModal();
+                }, 1000);
+            }
+        }
+        
+        // Open modal with API data
+        function openAPIModal(card) {
+            const data = JSON.parse(card.dataset.apiData);
+            const modal = document.getElementById('alert-modal');
+            const modalContent = document.getElementById('modal-content');
+            const modalTitle = document.getElementById('modal-title');
+            const modalLocation = document.getElementById('modal-location');
+            const modalDetails = document.getElementById('modal-details');
+            
+            modalTitle.textContent = card.dataset.title;
+            modalLocation.textContent = card.dataset.location;
+            
+            const riskColor = data.Overall_Risk >= 0.7 ? 'text-red-700' : data.Overall_Risk >= 0.4 ? 'text-orange-700' : 'text-yellow-700';
+            
+            modalDetails.innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-slate-100 p-3 rounded-lg">
+                        <h5 class="text-xs font-semibold text-slate-500 mb-1">Temperature</h5>
+                        <p class="text-lg font-bold">${data.Temperature}°C</p>
+                    </div>
+                    <div class="bg-slate-100 p-3 rounded-lg">
+                        <h5 class="text-xs font-semibold text-slate-500 mb-1">Humidity</h5>
+                        <p class="text-lg font-bold">${data.Humidity}%</p>
+                    </div>
+                    <div class="bg-slate-100 p-3 rounded-lg">
+                        <h5 class="text-xs font-semibold text-slate-500 mb-1">Wind Speed</h5>
+                        <p class="text-lg font-bold">${data.WindSpeed} m/s</p>
+                    </div>
+                    <div class="bg-slate-100 p-3 rounded-lg">
+                        <h5 class="text-xs font-semibold text-slate-500 mb-1">Rainfall</h5>
+                        <p class="text-lg font-bold">${data.Rainfall} mm</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                    <div class="bg-blue-50 border border-blue-500 p-3 rounded-lg">
+                        <h5 class="text-sm font-semibold text-blue-700 mb-1">Rainfall Risk</h5>
+                        <p class="text-2xl font-bold text-blue-700">${(data.Rainfall_Risk * 100).toFixed(0)}%</p>
+                    </div>
+                    <div class="bg-purple-50 border border-purple-500 p-3 rounded-lg">
+                        <h5 class="text-sm font-semibold text-purple-700 mb-1">Cyclone Risk</h5>
+                        <p class="text-2xl font-bold text-purple-700">${(data.Cyclone_Risk * 100).toFixed(0)}%</p>
+                    </div>
+                    <div class="bg-cyan-50 border border-cyan-500 p-3 rounded-lg">
+                        <h5 class="text-sm font-semibold text-cyan-700 mb-1">Flood Risk</h5>
+                        <p class="text-2xl font-bold text-cyan-700">${(data.Flood_Risk * 100).toFixed(0)}%</p>
+                    </div>
+                </div>
+                <div class="bg-slate-100 p-4 rounded-lg mt-4">
+                    <h5 class="text-md font-bold ${riskColor} mb-2">Overall Risk Assessment</h5>
+                    <p class="text-3xl font-bold ${riskColor} mb-2">${(data.Overall_Risk * 100).toFixed(0)}%</p>
+                    <p class="text-slate-700">${data.Alert_Level}</p>
+                </div>
+                <button onclick="sendAlertFromModal('${data.city}', ${data.Overall_Risk}, '${data.Alert_Level}')" 
+                        class="w-full mt-4 bg-sky-500 hover:bg-sky-600 text-white font-semibold px-4 py-3 rounded-lg shadow-md transition-all">
+                    📱 Send SMS Alert for this Location
+                </button>
+            `;
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+        
+        // SMS Modal Functions
+        function openSMSModal() {
+            const smsModal = document.getElementById('sms-modal');
+            const smsModalContent = document.getElementById('sms-modal-content');
+            smsModal.classList.remove('hidden');
+            setTimeout(() => {
+                smsModalContent.classList.remove('scale-95', 'opacity-0');
+                smsModalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+        
+        function closeSMSModal() {
+            const smsModal = document.getElementById('sms-modal');
+            const smsModalContent = document.getElementById('sms-modal-content');
+            smsModalContent.classList.add('scale-95', 'opacity-0');
+            smsModalContent.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => {
+                smsModal.classList.add('hidden');
+                document.getElementById('sms-status').innerHTML = '';
+            }, 300);
+        }
+        
+        function sendAlertFromModal(city, riskScore, message) {
+            document.getElementById('sms-city').value = city;
+            document.getElementById('sms-risk').value = riskScore.toFixed(2);
+            document.getElementById('sms-message').value = message;
+            
+            // Close alert modal
+            const modal = document.getElementById('alert-modal');
+            const modalContent = document.getElementById('modal-content');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+            
+            // Open SMS modal
+            openSMSModal();
+        }
+        
+        // Send SMS Alert via API
+        async function sendSMSAlert() {
+            const city = document.getElementById('sms-city').value.trim();
+            const riskScore = parseFloat(document.getElementById('sms-risk').value);
+            const message = document.getElementById('sms-message').value.trim();
+            const statusEl = document.getElementById('sms-status');
+            
+            // Validation
+            if (!city || isNaN(riskScore) || !message) {
+                statusEl.innerHTML = '<p class="text-red-600">⚠️ Please fill all fields</p>';
+                return;
+            }
+            
+            if (riskScore < 0 || riskScore > 1) {
+                statusEl.innerHTML = '<p class="text-red-600">⚠️ Risk score must be between 0 and 1</p>';
+                return;
+            }
+            
+            statusEl.innerHTML = '<p class="text-sky-600 animate-pulse">📤 Sending SMS alert...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/send-alert`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        city: city,
+                        risk_score: riskScore,
+                        alert_message: message
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    statusEl.innerHTML = `<p class="text-green-600">✅ ${data.message}</p>`;
+                    
+                    // Add to data feed
+                    const timestamp = new Date().toLocaleTimeString();
+                    const dataFeedLog = document.getElementById('data-feed-log');
+                    const entry = document.createElement('p');
+                    entry.className = 'font-mono text-sm text-green-600 new-alert-animation font-semibold';
+                    entry.innerHTML = `<span class="text-sky-600">[${timestamp}]</span> SMS Alert sent for ${city} - Risk Level: ${(riskScore * 100).toFixed(0)}%`;
+                    dataFeedLog.prepend(entry);
+                    
+                    // Close modal after 2 seconds
+                    setTimeout(closeSMSModal, 2000);
+                } else {
+                    statusEl.innerHTML = `<p class="text-red-600">❌ ${data.message}</p>`;
+                }
+                
+            } catch (error) {
+                console.error('SMS API Error:', error);
+                statusEl.innerHTML = '<p class="text-red-600">❌ Failed to send SMS. Make sure Flask server is running.</p>';
+            }
+        }
+        
+        // --- Database Functions ---
+        
+        // Load statistics from database
+        async function loadStatistics() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/statistics`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const stats = data.statistics;
+                    document.getElementById('stat-predictions').textContent = stats.total_predictions;
+                    document.getElementById('stat-high-risk').textContent = stats.high_risk_alerts;
+                    document.getElementById('stat-cities').textContent = stats.cities_analyzed;
+                    document.getElementById('stat-sms').textContent = stats.total_sms_alerts;
+                }
+            } catch (error) {
+                console.error('Failed to load statistics:', error);
+            }
+        }
+        
+        // Load recent alerts from database
+        async function loadRecentAlerts() {
+            try {
+                // Fetch more predictions for the map (50) but only show 10 in the cards
+                const response = await fetch(`${API_BASE_URL}/history?limit=50`);
+                const data = await response.json();
+                
+                if (data.status === 'success' && data.predictions.length > 0) {
+                    const alertsContainer = document.getElementById('active-alerts-container');
+                    
+                    // Cache all predictions for modal access
+                    data.predictions.forEach(pred => {
+                        predictionsCache.set(pred.id, pred);
+                    });
+                    
+                    // Show first 10 in alert cards
+                    const cardsToShow = data.predictions.slice(0, 10);
+                    cardsToShow.forEach(prediction => {
+                        createAlertFromDB(prediction);
+                    });
+                    
+                    // Populate map with all 50 predictions
+                    if (threatMap && clusterGroup) {
+                        // Clear existing markers
+                        clusterGroup.clearLayers();
+                        
+                        // Add markers for all predictions
+                        for (const prediction of data.predictions) {
+                            const coords = await geocodeCity(prediction.city);
+                            if (coords) {
+                                addMarkerToMap(prediction, coords.lat, coords.lon);
+                            }
+                        }
+                        
+                        // Add cluster group to map if not already added
+                        if (!threatMap.hasLayer(clusterGroup)) {
+                            clusterGroup.addTo(threatMap);
+                        }
+                        
+                        console.log(`Map updated with ${clusterGroup.getLayers().length} markers`);
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load recent alerts:', error);
+            }
+        }
+        
+        // Create alert card from database record
+        function createAlertFromDB(prediction) {
+            const alertsContainer = document.getElementById('active-alerts-container');
+            const overallRisk = prediction.overall_risk;
+            
+            // Determine alert level and colors
+            let level, colors, eventType;
+            if (overallRisk >= 0.7) {
+                level = 'Critical';
+                eventType = 'Multi-Hazard Alert';
+                colors = { border: 'border-red-500', bg: 'bg-red-50', text: 'text-red-700', hover: 'hover:bg-red-100' };
+            } else if (overallRisk >= 0.4) {
+                level = 'High';
+                eventType = 'Weather Warning';
+                colors = { border: 'border-orange-500', bg: 'bg-orange-50', text: 'text-orange-700', hover: 'hover:bg-orange-100' };
+            } else {
+                level = 'Medium';
+                eventType = 'Weather Advisory';
+                colors = { border: 'border-yellow-500', bg: 'bg-yellow-50', text: 'text-yellow-700', hover: 'hover:bg-yellow-100' };
+            }
+            
+            const card = document.createElement('div');
+            card.className = `border-l-4 ${colors.border} ${colors.bg} p-4 rounded-lg shadow-md cursor-pointer transition-all ${colors.hover}`;
+            card.dataset.title = `${eventType} (${level})`;
+            card.dataset.location = prediction.city;
+            card.dataset.dbData = JSON.stringify(prediction);
+            
+            const timestamp = new Date(prediction.timestamp).toLocaleString();
+            
+            card.innerHTML = `
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-lg font-semibold text-slate-900">${eventType}</h4>
+                    <span class="${colors.text} font-bold text-sm">${level}</span>
+                </div>
+                <p class="text-slate-700 text-sm mb-2 flex items-center">
+                    <ion-icon name="location-outline" class="mr-1"></ion-icon> ${prediction.city}
+                </p>
+                <p class="text-slate-600 text-sm mb-1">Overall Risk: ${(overallRisk * 100).toFixed(0)}%</p>
+                <p class="text-slate-500 text-xs flex items-center">
+                    <ion-icon name="time-outline" class="mr-1"></ion-icon> ${timestamp}
+                </p>
+                <p class="text-xs text-slate-400 mt-1">ID: ${prediction.id}</p>
+            `;
+            
+            card.addEventListener('click', () => openDBModal(card));
+            alertsContainer.appendChild(card);
+        }
+        
+        // Open modal with database data
+        function openDBModal(cardOrId) {
+            let prediction, title, location;
+            
+            // Check if called from card or from map popup with ID
+            if (typeof cardOrId === 'number' || typeof cardOrId === 'string') {
+                // Called from map with prediction ID
+                const predId = parseInt(cardOrId);
+                prediction = predictionsCache.get(predId);
+                if (!prediction) {
+                    console.error(`Prediction ${predId} not found in cache`);
+                    return;
+                }
+                
+                // Determine alert level
+                const overallRisk = prediction.overall_risk;
+                let level, eventType;
+                if (overallRisk >= 0.7) {
+                    level = 'Critical';
+                    eventType = 'Multi-Hazard Alert';
+                } else if (overallRisk >= 0.4) {
+                    level = 'High';
+                    eventType = 'Weather Warning';
+                } else {
+                    level = 'Medium';
+                    eventType = 'Weather Advisory';
+                }
+                
+                title = `${eventType} (${level})`;
+                location = prediction.city;
+            } else {
+                // Called from alert card
+                prediction = JSON.parse(cardOrId.dataset.dbData);
+                title = cardOrId.dataset.title;
+                location = cardOrId.dataset.location;
+            }
+            
+            const modal = document.getElementById('alert-modal');
+            const modalContent = document.getElementById('modal-content');
+            const modalTitle = document.getElementById('modal-title');
+            const modalLocation = document.getElementById('modal-location');
+            const modalDetails = document.getElementById('modal-details');
+            
+            modalTitle.textContent = title;
+            modalLocation.textContent = `${location} (Record #${prediction.id})`;
+            
+            const riskColor = prediction.overall_risk >= 0.7 ? 'text-red-700' : prediction.overall_risk >= 0.4 ? 'text-orange-700' : 'text-yellow-700';
+            const timestamp = new Date(prediction.timestamp).toLocaleString();
+            
+            modalDetails.innerHTML = `
+                <div class="bg-slate-50 p-3 rounded-lg mb-4">
+                    <p class="text-sm text-slate-600">Recorded: ${timestamp}</p>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-slate-100 p-3 rounded-lg">
+                        <h5 class="text-xs font-semibold text-slate-500 mb-1">Temperature</h5>
+                        <p class="text-lg font-bold">${prediction.temperature}°C</p>
+                    </div>
+                    <div class="bg-slate-100 p-3 rounded-lg">
+                        <h5 class="text-xs font-semibold text-slate-500 mb-1">Humidity</h5>
+                        <p class="text-lg font-bold">${prediction.humidity}%</p>
+                    </div>
+                    <div class="bg-slate-100 p-3 rounded-lg">
+                        <h5 class="text-xs font-semibold text-slate-500 mb-1">Wind Speed</h5>
+                        <p class="text-lg font-bold">${prediction.wind_speed} m/s</p>
+                    </div>
+                    <div class="bg-slate-100 p-3 rounded-lg">
+                        <h5 class="text-xs font-semibold text-slate-500 mb-1">Rainfall</h5>
+                        <p class="text-lg font-bold">${prediction.rainfall} mm</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                    <div class="bg-blue-50 border border-blue-500 p-3 rounded-lg">
+                        <h5 class="text-sm font-semibold text-blue-700 mb-1">Rainfall Risk</h5>
+                        <p class="text-2xl font-bold text-blue-700">${(prediction.rainfall_risk * 100).toFixed(0)}%</p>
+                    </div>
+                    <div class="bg-purple-50 border border-purple-500 p-3 rounded-lg">
+                        <h5 class="text-sm font-semibold text-purple-700 mb-1">Cyclone Risk</h5>
+                        <p class="text-2xl font-bold text-purple-700">${(prediction.cyclone_risk * 100).toFixed(0)}%</p>
+                    </div>
+                    <div class="bg-cyan-50 border border-cyan-500 p-3 rounded-lg">
+                        <h5 class="text-sm font-semibold text-cyan-700 mb-1">Flood Risk</h5>
+                        <p class="text-2xl font-bold text-cyan-700">${(prediction.flood_risk * 100).toFixed(0)}%</p>
+                    </div>
+                </div>
+                <div class="bg-slate-100 p-4 rounded-lg mt-4">
+                    <h5 class="text-md font-bold ${riskColor} mb-2">Overall Risk Assessment</h5>
+                    <p class="text-3xl font-bold ${riskColor} mb-2">${(prediction.overall_risk * 100).toFixed(0)}%</p>
+                    <p class="text-slate-700">${prediction.alert_level}</p>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+        
+        // Load history alerts view
+        async function loadHistoryAlerts() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/history?limit=50`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const alertsContainer = document.getElementById('active-alerts-container');
+                    alertsContainer.innerHTML = '<div class="text-center mb-4"><button onclick="loadRecentAlerts(); location.reload()" class="text-sky-600 hover:text-sky-700 font-medium">← Back to Current</button></div>';
+                    
+                    data.predictions.forEach(prediction => {
+                        createAlertFromDB(prediction);
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load history:', error);
+            }
+        }
+    </script>
+
+</body>
+</html>

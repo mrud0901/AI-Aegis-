@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Aegis AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+    
+    <!-- Leaflet.js CSS and JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet.markercluster CSS and JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Leaflet Map Styles */
+        #user-location-map {
+            height: 700px;
+            width: 100%;
+            z-index: 1;
+            min-height: 700px;
+        }
+        
+        .leaflet-container {
+            border-radius: 0.375rem;
+            background: #f1f5f9;
+        }
+        
+        /* Custom User Location Markers (Blue) */
+        .marker-user-location {
+            width: 24px;
+            height: 24px;
+            background-color: #3b82f6;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+        
+        .marker-user-primary {
+            width: 28px;
+            height: 28px;
+            background-color: #2563eb;
+            border: 4px solid white;
+            box-shadow: 0 0 15px rgba(37, 99, 235, 0.6), 0 0 30px rgba(37, 99, 235, 0.3);
+            animation: pulse-blue 2s infinite;
+        }
+        
+        @keyframes pulse-blue {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+        
+        /* Disaster Alert Markers */
+        .marker-disaster-critical {
+            width: 20px;
+            height: 20px;
+            background-color: #ef4444;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #ef4444;
+            animation: pulse-red 1.5s infinite;
+        }
+        
+        .marker-disaster-high {
+            width: 18px;
+            height: 18px;
+            background-color: #f97316;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 12px #f97316;
+        }
+        
+        .marker-disaster-medium {
+            width: 16px;
+            height: 16px;
+            background-color: #eab308;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #eab308;
+        }
+        
+        @keyframes pulse-red {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        
+        /* Popup Styling */
+        .leaflet-popup-content-wrapper {
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .leaflet-popup-content {
+            margin: 0.75rem;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Location Search Container */
+        .location-search-container {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 0.5rem;
+            max-width: 300px;
+        }
+        
+        .search-results-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 0.375rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 0.25rem;
+            z-index: 2000;
+        }
+        
+        .search-result-item {
+            padding: 0.75rem;
+            cursor: pointer;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .search-result-item:hover {
+            background: #f1f5f9;
+        }
+        
+        /* Map Controls */
+        .map-control-btn {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .map-control-btn:hover {
+            background: #f8fafc;
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+        
+        .map-control-btn:active {
+            transform: scale(0.98);
+        }
+        
+        /* Cluster Icons */
+        .custom-cluster-icon {
+            background: #3b82f6;
+            border: 3px solid white;
+            border-radius: 50%;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+        }
+        
+        .cluster-icon {
+            line-height: 34px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-sky-500 to-purple-600">
+                        <span class="text-sky-600">Aegis AI</span>
+                    </h1>
+                    <span class="ml-4 text-slate-500">|</span>
+                    <span class="ml-4 text-slate-700 font-medium" id="user-greeting">Welcome</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="index.html" class="text-slate-600 hover:text-sky-600">🏠 Home</a>
+                    <a href="admin.html" id="admin-link" class="hidden text-purple-600 hover:text-purple-700 font-medium">
+                        🔐 Admin Panel
+                    </a>
+                    <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Welcome Section -->
+        <div class="bg-sky-500 rounded-2xl p-8 text-white mb-8">
+            <h2 class="text-3xl font-bold mb-2">Welcome back, <span id="user-name-display">User</span>!</h2>
+            <p class="text-sky-100">Manage your disaster predictions and stay safe</p>
+        </div>
+        
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-500 text-sm">Saved Locations</p>
+                        <p class="text-2xl font-bold text-slate-900" id="stat-locations">0</p>
+                    </div>
+                    <ion-icon name="location" class="text-4xl text-sky-500"></ion-icon>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-500 text-sm">Alerts Received</p>
+                        <p class="text-2xl font-bold text-slate-900" id="stat-alerts">0</p>
+                    </div>
+                    <ion-icon name="notifications" class="text-4xl text-orange-500"></ion-icon>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-500 text-sm">Account Status</p>
+                        <p class="text-lg font-bold text-green-600">Active</p>
+                    </div>
+                    <ion-icon name="checkmark-circle" class="text-4xl text-green-500"></ion-icon>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-500 text-sm">Member Since</p>
+                        <p class="text-sm font-semibold text-slate-900" id="member-since">-</p>
+                    </div>
+                    <ion-icon name="calendar" class="text-4xl text-purple-500"></ion-icon>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Two Column Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Column - Profile & Locations -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Profile Information -->
+                <div class="bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-xl font-bold text-slate-900 mb-4">Profile Information</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600 mb-1">Username</label>
+                            <p class="text-slate-900 font-semibold" id="profile-username">-</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600 mb-1">Email</label>
+                            <p class="text-slate-900 font-semibold" id="profile-email">-</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600 mb-1">Full Name</label>
+                            <p class="text-slate-900 font-semibold" id="profile-fullname">-</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600 mb-1">Phone</label>
+                            <p class="text-slate-900 font-semibold" id="profile-phone">-</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Saved Locations -->
+                <div class="bg-white rounded-xl shadow-md p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold text-slate-900">Saved Locations</h3>
+                        <button onclick="showAddLocationModal()" class="bg-sky-500 hover:bg-sky-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                            + Add Location
+                        </button>
+                    </div>
+                    <div id="saved-locations-container" class="space-y-3">
+                        <p class="text-slate-500 text-center py-4">No saved locations yet</p>
+                    </div>
+                </div>
+                
+                <!-- Interactive Map Section -->
+                <div class="bg-white rounded-xl shadow-md p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                                <ion-icon name="map" class="text-2xl text-sky-500"></ion-icon>
+                                Your Locations Map
+                            </h3>
+                            <p class="text-sm text-slate-600 mt-1">
+                                <span id="alerts-count-text">Showing disaster alerts within 500km of your locations</span>
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Map Toolbar -->
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <button onclick="useMyLocation()" class="map-control-btn flex items-center gap-1">
+                            <ion-icon name="locate" class="text-lg"></ion-icon>
+                            <span id="geolocation-btn-text">📍 Use My Location</span>
+                        </button>
+                        <button onclick="toggleLocationSearch()" class="map-control-btn flex items-center gap-1">
+                            <ion-icon name="search" class="text-lg"></ion-icon>
+                            🔍 Search Location
+                        </button>
+                        <button onclick="refreshDashboardMap()" class="map-control-btn flex items-center gap-1">
+                            <ion-icon name="refresh" class="text-lg"></ion-icon>
+                            🔄 Refresh Alerts
+                        </button>
+                        
+                        <!-- Proximity Filter -->
+                        <div class="ml-auto flex items-center gap-2">
+                            <label class="text-sm font-medium text-slate-600">Proximity:</label>
+                            <select id="proximity-filter" onchange="updateProximityFilter()" class="text-sm border border-slate-300 rounded px-2 py-1">
+                                <option value="100">100km</option>
+                                <option value="250">250km</option>
+                                <option value="500" selected>500km</option>
+                                <option value="1000">1000km</option>
+                                <option value="all">Show All</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Search Container (Initially Hidden) -->
+                    <div id="location-search-box" class="hidden mb-4 relative">
+                        <div class="flex gap-2">
+                            <div class="flex-1 relative">
+                                <input 
+                                    type="text" 
+                                    id="location-search-input" 
+                                    placeholder="Search for a location..." 
+                                    class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                                    oninput="debouncedLocationSearch()"
+                                />
+                                <div id="search-results-dropdown" class="search-results-dropdown hidden"></div>
+                            </div>
+                            <button onclick="toggleLocationSearch()" class="px-4 py-2 bg-slate-200 rounded-lg hover:bg-slate-300">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Map Container -->
+                    <div class="relative">
+                        <div id="user-location-map" class="w-full rounded-md"></div>
+                        <div id="map-loading-overlay" class="absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center rounded-md">
+                            <div class="text-center">
+                                <ion-icon name="sync-outline" class="text-5xl text-sky-500 animate-spin"></ion-icon>
+                                <p class="mt-2 text-slate-600 font-medium">Loading map...</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Map Legend -->
+                    <div class="mt-4 p-4 bg-slate-50 rounded-lg">
+                        <h4 class="text-sm font-semibold text-slate-700 mb-2">Legend</h4>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                            <div class="flex items-center gap-2">
+                                <div class="w-6 h-6 rounded-full bg-blue-500 border-2 border-white shadow"></div>
+                                <span class="text-slate-600">Your Locations</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="w-5 h-5 rounded-full bg-red-500 border-2 border-white shadow"></div>
+                                <span class="text-slate-600">Critical Risk (≥70%)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="w-4 h-4 rounded-full bg-orange-500 border-2 border-white shadow"></div>
+                                <span class="text-slate-600">High Risk (≥40%)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="w-3 h-3 rounded-full bg-yellow-500 border-2 border-white shadow"></div>
+                                <span class="text-slate-600">Medium Risk (&lt;40%)</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-2">
+                            <ion-icon name="information-circle" class="align-middle"></ion-icon>
+                            Last updated: <span id="map-last-updated">Just now</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Column - Preferences & Recent Activity -->
+            <div class="space-y-6">
+                
+                <!-- Alert Preferences -->
+                <div class="bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-xl font-bold text-slate-900 mb-4">Alert Preferences</h3>
+                    
+                    <div id="sms-warning" class="hidden bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
+                        <div class="flex items-start gap-2">
+                            <ion-icon name="warning" class="text-yellow-600 text-lg flex-shrink-0 mt-0.5"></ion-icon>
+                            <p class="text-sm text-yellow-800">To receive SMS alerts, please ensure your phone number is added to your profile.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <label class="text-slate-700">Email Alerts</label>
+                            <input type="checkbox" id="pref-email" onchange="updatePreferences()" class="rounded border-slate-300 text-sky-600">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <label class="text-slate-700">SMS Alerts 📱</label>
+                            <input type="checkbox" id="pref-sms" onchange="updatePreferences(); checkPhoneNumber()" class="rounded border-slate-300 text-sky-600">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <label class="text-slate-700">Push Notifications</label>
+                            <input type="checkbox" id="pref-push" onchange="updatePreferences()" class="rounded border-slate-300 text-sky-600">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 mb-2">Minimum Risk Level</label>
+                            <select id="pref-risk-level" onchange="updatePreferences()" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                                <option value="0.3">Low (30%+)</option>
+                                <option value="0.5" selected>Medium (50%+)</option>
+                                <option value="0.7">High (70%+)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-xl font-bold text-slate-900 mb-4">Quick Actions</h3>
+                    <div class="space-y-3">
+                        <button onclick="window.location.href='index.html#dashboard'" class="w-full bg-sky-500 hover:bg-sky-600 text-white px-4 py-3 rounded-lg font-medium">
+                            📊 View Global Dashboard
+                        </button>
+                        <button onclick="viewAlertHistory()" class="w-full bg-purple-500 hover:bg-purple-600 text-white px-4 py-3 rounded-lg font-medium">
+                            📜 View Alert History
+                        </button>
+                        <button onclick="downloadData()" class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg font-medium">
+                            💾 Download My Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Add Location Modal -->
+    <div id="add-location-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full">
+            <h3 class="text-xl font-bold mb-4">Add New Location</h3>
+            <form id="add-location-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2" for="new-location-city">City Name *</label>
+                    <input type="text" id="new-location-city" required class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none" aria-required="true" aria-label="City name">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2" for="new-location-country">Country</label>
+                    <input type="text" id="new-location-country" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none" aria-label="Country name">
+                </div>
+                
+                <!-- Map Selection Section -->
+                <div class="mt-4" role="region" aria-label="Location map selector">
+                    <hr class="my-4 border-slate-200">
+                    <p class="text-sm text-slate-600 mb-2 font-medium">Or select from map:</p>
+                    <div id="modal-map" style="height:250px; border:1px solid #e2e8f0; border-radius:0.5rem;" role="application" aria-label="Interactive map for selecting location"></div>
+                    <p class="text-xs text-slate-500 mt-1">
+                        <ion-icon name="information-circle" class="align-middle"></ion-icon>
+                        Click on map to select location
+                    </p>
+                    <div id="selected-coords" class="mt-2 hidden">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Selected Coordinates:</label>
+                        <input type="hidden" id="selected-lat" name="latitude">
+                        <input type="hidden" id="selected-lon" name="longitude">
+                        <p id="coords-display" class="text-sm text-slate-600 font-mono bg-slate-50 px-2 py-1 rounded"></p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center">
+                    <input type="checkbox" id="new-location-primary" class="rounded border-slate-300 text-sky-600">
+                    <label class="ml-2 text-sm text-slate-700">Set as primary location</label>
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="flex-1 bg-sky-500 hover:bg-sky-600 text-white py-2 rounded-lg font-medium">Save</button>
+                    <button type="button" onclick="closeAddLocationModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 py-2 rounded-lg font-medium">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:5000';
+        let sessionToken = localStorage.getItem('session_token');
+        let currentUser = null;
+        
+        // --- Map Global Variables ---
+        let userLocationMap = null;
+        let userLocationMarkers = null;
+        let disasterAlertMarkers = null;
+        const geocodeCache = new Map();
+        let lastGeocodingTime = 0;
+        let proximityThreshold = 500; // Default 500km
+        let searchDebounceTimer = null;
+        let userLocationsData = [];
+        
+        // --- Geocoding Helper Functions ---
+        
+        // Geocode city name to coordinates
+        async function geocodeCity(cityName, countryName = null) {
+            const cacheKey = countryName ? `${cityName}, ${countryName}` : cityName;
+            
+            // Check cache first
+            if (geocodeCache.has(cacheKey)) {
+                console.log('Geocoding cache hit:', cacheKey);
+                return geocodeCache.get(cacheKey);
+            }
+            
+            // Rate limiting: 1 request per second
+            const now = Date.now();
+            const timeSinceLastRequest = now - lastGeocodingTime;
+            if (timeSinceLastRequest < 1000) {
+                await new Promise(resolve => setTimeout(resolve, 1000 - timeSinceLastRequest));
+            }
+            lastGeocodingTime = Date.now();
+            
+            try {
+                const query = encodeURIComponent(cacheKey);
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&q=${query}&limit=1`,
+                    {
+                        headers: {
+                            'User-Agent': 'AegisAI-DisasterDashboard/1.0'
+                        }
+                    }
+                );
+                
+                const data = await response.json();
+                
+                if (data && data.length > 0) {
+                    const coords = {
+                        lat: parseFloat(data[0].lat),
+                        lon: parseFloat(data[0].lon)
+                    };
+                    geocodeCache.set(cacheKey, coords);
+                    console.log('Geocoded:', cacheKey, coords);
+                    return coords;
+                }
+                
+                console.warn(`Could not geocode: ${cacheKey}`);
+                return null;
+            } catch (error) {
+                console.error(`Error geocoding ${cacheKey}:`, error);
+                return null;
+            }
+        }
+        
+        // Reverse geocode coordinates to location name
+        async function reverseGeocode(lat, lon) {
+            // Rate limiting
+            const now = Date.now();
+            const timeSinceLastRequest = now - lastGeocodingTime;
+            if (timeSinceLastRequest < 1000) {
+                await new Promise(resolve => setTimeout(resolve, 1000 - timeSinceLastRequest));
+            }
+            lastGeocodingTime = Date.now();
+            
+            try {
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`,
+                    {
+                        headers: {
+                            'User-Agent': 'AegisAI-DisasterDashboard/1.0'
+                        }
+                    }
+                );
+                
+                const data = await response.json();
+                
+                if (data && data.address) {
+                    return {
+                        city: data.address.city || data.address.town || data.address.village || data.address.county,
+                        country: data.address.country,
+                        display_name: data.display_name
+                    };
+                }
+                
+                return null;
+            } catch (error) {
+                console.error('Error reverse geocoding:', error);
+                return null;
+            }
+        }
+        
+        // Calculate distance between two coordinates (Haversine formula)
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth's radius in kilometers
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            const distance = R * c;
+            return distance;
+        }
+        
+        // --- Map Initialization ---
+        
+        async function initializeUserLocationMap() {
+            if (userLocationMap) {
+                console.log('Map already initialized');
+                return;
+            }
+            
+            // Check if Leaflet is loaded
+            if (typeof L === 'undefined') {
+                console.error('Leaflet library not loaded yet');
+                setTimeout(initializeUserLocationMap, 200);
+                return;
+            }
+            
+            const mapContainer = document.getElementById('user-location-map');
+            if (!mapContainer) {
+                console.error('Map container not found');
+                return;
+            }
+            
+            console.log('Initializing user location map...');
+            
+            try {
+                // Create map
+                userLocationMap = L.map('user-location-map', {
+                    center: [20, 0],
+                    zoom: 2,
+                    minZoom: 2,
+                    maxZoom: 18,
+                    zoomControl: true
+                });
+                
+                // Add OpenStreetMap tiles
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors',
+                    maxZoom: 19
+                }).addTo(userLocationMap);
+                
+                // Create marker groups
+                userLocationMarkers = L.layerGroup().addTo(userLocationMap);
+                disasterAlertMarkers = L.markerClusterGroup({
+                    maxClusterRadius: 1, // disables clustering for single marker
+                    spiderfyOnMaxZoom: false, // disables spiderfy
+                    showCoverageOnHover: false,
+                    zoomToBoundsOnClick: false,
+                    iconCreateFunction: function(cluster) {
+                        // Only show the marker icon, no cluster icon
+                        return L.divIcon({
+                            html: '',
+                            className: 'custom-cluster-icon',
+                            iconSize: L.point(1, 1)
+                        });
+                    }
+                }).addTo(userLocationMap);
+                
+                // Add map click handler
+                userLocationMap.on('click', async function(e) {
+                    const { lat, lng } = e.latlng;
+                    const location = await reverseGeocode(lat, lng);
+                    
+                    if (location && location.city) {
+                        const confirmAdd = confirm(`Add ${location.city}, ${location.country} to your saved locations?`);
+                        if (confirmAdd) {
+                            document.getElementById('new-location-city').value = location.city;
+                            document.getElementById('new-location-country').value = location.country;
+                            document.getElementById('selected-lat').value = lat.toFixed(4);
+                            document.getElementById('selected-lon').value = lng.toFixed(4);
+                            showAddLocationModal();
+                        }
+                    } else {
+                        alert('Could not determine location name. Please use the search feature instead.');
+                    }
+                });
+                
+                // Hide loading overlay
+                setTimeout(() => {
+                    const loadingOverlay = document.getElementById('map-loading-overlay');
+                    if (loadingOverlay) {
+                        loadingOverlay.style.display = 'none';
+                    }
+                    if (userLocationMap) {
+                        userLocationMap.invalidateSize();
+                    }
+                }, 500);
+                
+                console.log('✅ User location map initialized successfully');
+                
+                // Load markers
+                await loadUserLocationsOnMap();
+                
+            } catch (error) {
+                console.error('❌ Error initializing map:', error);
+                const loadingOverlay = document.getElementById('map-loading-overlay');
+                if (loadingOverlay) {
+                    loadingOverlay.innerHTML = '<p class=\"text-red-600 text-center\">Error loading map: ' + error.message + '</p>';
+                }
+            }
+        }
+        
+        // --- Load User Locations on Map ---
+        
+        async function loadUserLocationsOnMap() {
+            if (!userLocationMap || !userLocationMarkers) {
+                console.warn('Map not initialized yet');
+                return;
+            }
+            
+            console.log('Loading user locations on map...');
+            
+            // Clear existing markers
+            userLocationMarkers.clearLayers();
+            
+            // Get user locations (from global variable populated by loadUserLocations)
+            if (!userLocationsData || userLocationsData.length === 0) {
+                console.log('No user locations to display');
+                document.getElementById('alerts-count-text').textContent = 'Add locations to see nearby disaster alerts';
+                return;
+            }
+            
+            const bounds = [];
+            
+            for (const location of userLocationsData) {
+                const coords = await geocodeCity(location.city, location.country);
+                
+                if (coords) {
+                    bounds.push([coords.lat, coords.lon]);
+                    
+                    // Create custom marker icon
+                    const isPrimary = location.is_primary === 1 || location.is_primary === true;
+                    const iconClass = isPrimary ? 'marker-user-primary' : 'marker-user-location';
+                    
+                    const icon = L.divIcon({
+                        className: 'custom-marker',
+                        html: `<div class="${iconClass}">🏠</div>`,
+                        iconSize: isPrimary ? [28, 28] : [24, 24],
+                        iconAnchor: isPrimary ? [14, 14] : [12, 12]
+                    });
+                    
+                    const marker = L.marker([coords.lat, coords.lon], { icon: icon });
+                    
+                    // Create popup content
+                    const popupContent = `
+                        <div class="text-center">
+                            <h4 class="font-bold text-lg mb-1">${location.city}</h4>
+                            <p class="text-sm text-slate-600 mb-2">${location.country}</p>
+                            ${isPrimary ? '<span class="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full mb-2">Primary Location</span>' : ''}
+                            <div class="mt-2 space-y-1">
+                                <button onclick="filterAlertsForLocation('${location.city}')" class="w-full px-3 py-1 bg-sky-500 text-white rounded text-xs hover:bg-sky-600">
+                                    View Nearby Alerts
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    marker.bindPopup(popupContent);
+                    marker.addTo(userLocationMarkers);
+                    
+                    console.log('Added marker for:', location.city);
+                }
+            }
+            
+            // Fit map to show all user locations
+            if (bounds.length > 0) {
+                userLocationMap.fitBounds(bounds, { padding: [50, 50] });
+            }
+            
+            // Load disaster alerts
+            await loadNearbyDisasterAlerts();
+        }
+        
+        // --- Load Nearby Disaster Alerts ---
+        
+        async function loadNearbyDisasterAlerts() {
+            if (!userLocationMap || !disasterAlertMarkers) {
+                console.warn('Map not initialized');
+                return;
+            }
+            
+            console.log('Loading nearby disaster alerts...');
+            
+            // Clear existing disaster markers
+            disasterAlertMarkers.clearLayers();
+            
+            // Check if user has locations
+            if (!userLocationsData || userLocationsData.length === 0) {
+                console.log('No user locations for proximity filtering');
+                return;
+            }
+            
+            // Get user location coordinates
+            const userCoords = [];
+            for (const location of userLocationsData) {
+                const coords = await geocodeCity(location.city, location.country);
+                if (coords) {
+                    userCoords.push(coords);
+                }
+            }
+            
+            if (userCoords.length === 0) {
+                console.log('Could not geocode user locations');
+                return;
+            }
+            
+            try {
+                // Fetch disaster predictions
+                const response = await fetch(`${API_BASE_URL}/history?limit=100`);
+                const data = await response.json();
+                
+                if (!data.predictions || data.predictions.length === 0) {
+                    console.log('No disaster predictions available');
+                    document.getElementById('alerts-count-text').textContent = 'No disaster alerts available';
+                    return;
+                }
+                
+                let alertCount = 0;
+                
+                for (const prediction of data.predictions) {
+                                        // Limit the number of markers to only one
+                                        if (alertCount >= 1) break;
+                    const predCoords = await geocodeCity(prediction.city);
+                    
+                    if (predCoords) {
+                        // Calculate distance to nearest user location
+                        let minDistance = Infinity;
+                        for (const userCoord of userCoords) {
+                            const distance = calculateDistance(
+                                userCoord.lat, userCoord.lon,
+                                predCoords.lat, predCoords.lon
+                            );
+                            minDistance = Math.min(minDistance, distance);
+                        }
+                        
+                        // Check proximity threshold
+                        if (proximityThreshold === 'all' || minDistance <= proximityThreshold) {
+                            alertCount++;
+                            
+                            // Determine marker color based on risk
+                            const riskValue = parseFloat(prediction.overall_risk);
+                            let markerClass, riskLevel, riskColor;
+                            
+                            if (riskValue >= 0.7) {
+                                markerClass = 'marker-disaster-critical';
+                                riskLevel = 'Critical';
+                                riskColor = 'text-red-700';
+                            } else if (riskValue >= 0.4) {
+                                markerClass = 'marker-disaster-high';
+                                riskLevel = 'High';
+                                riskColor = 'text-orange-700';
+                            } else {
+                                markerClass = 'marker-disaster-medium';
+                                riskLevel = 'Medium';
+                                riskColor = 'text-yellow-700';
+                            }
+                            
+                            // Create marker icon
+                            const icon = L.divIcon({
+                                className: 'custom-marker',
+                                html: `<div class="${markerClass}"></div>`,
+                                iconSize: riskValue >= 0.7 ? [20, 20] : riskValue >= 0.4 ? [18, 18] : [16, 16],
+                                iconAnchor: [10, 10]
+                            });
+                            
+                            const marker = L.marker([predCoords.lat, predCoords.lon], { icon: icon });
+                            
+                            // Create detailed popup with all information
+                            const timestamp = new Date(prediction.timestamp).toLocaleString();
+                            const popupContent = `
+                                <div class="min-w-[280px] max-w-[320px]">
+                                    <div class="flex items-start justify-between mb-2">
+                                        <div>
+                                            <h4 class="font-bold text-lg capitalize">${prediction.city}</h4>
+                                            <p class="text-xs text-slate-500">Live weather analysis</p>
+                                        </div>
+                                        <div class="text-2xl">${riskValue >= 0.7 ? '⚠️' : riskValue >= 0.4 ? '🟠' : '🟡'}</div>
+                                    </div>
+                                    
+                                    <div class="mb-2 p-2 bg-slate-50 rounded">
+                                        <p class="${riskColor} font-bold text-2xl">${(riskValue * 100).toFixed(0)}% Risk</p>
+                                        <p class="text-xs font-medium mt-1">${prediction.alert_level}</p>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-2 gap-1 mb-2 text-xs">
+                                        <div class="bg-blue-50 p-1.5 rounded">
+                                            <p class="text-slate-600">Temperature</p>
+                                            <p class="font-bold">${prediction.temperature ? prediction.temperature + '°C' : 'N/A'}</p>
+                                        </div>
+                                        <div class="bg-blue-50 p-1.5 rounded">
+                                            <p class="text-slate-600">Humidity</p>
+                                            <p class="font-bold">${prediction.humidity ? prediction.humidity + '%' : 'N/A'}</p>
+                                        </div>
+                                        <div class="bg-blue-50 p-1.5 rounded">
+                                            <p class="text-slate-600">Wind Speed</p>
+                                            <p class="font-bold">${prediction.wind_speed ? prediction.wind_speed + ' m/s' : 'N/A'}</p>
+                                        </div>
+                                        <div class="bg-blue-50 p-1.5 rounded">
+                                            <p class="text-slate-600">Rainfall</p>
+                                            <p class="font-bold">${prediction.rainfall ? prediction.rainfall + ' mm' : 'N/A'}</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="border-t pt-2 mb-2 text-xs space-y-1">
+                                        <div class="flex justify-between">
+                                            <span>🌧️ Rainfall Risk:</span>
+                                            <strong>${prediction.rainfall_risk ? (prediction.rainfall_risk * 100).toFixed(0) + '%' : 'N/A'}</strong>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span>🌀 Cyclone Risk:</span>
+                                            <strong>${prediction.cyclone_risk ? (prediction.cyclone_risk * 100).toFixed(0) + '%' : 'N/A'}</strong>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span>🌊 Flood Risk:</span>
+                                            <strong>${prediction.flood_risk ? (prediction.flood_risk * 100).toFixed(0) + '%' : 'N/A'}</strong>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="border-t pt-2 text-xs text-slate-600">
+                                        <p>📍 ${minDistance.toFixed(0)}km from your location</p>
+                                        <p>🕐 ${timestamp}</p>
+                                    </div>
+                                </div>
+                            `;
+                            
+                            marker.bindPopup(popupContent);
+                            marker.addTo(disasterAlertMarkers);
+                        }
+                    }
+                }
+                
+                // Update UI
+                const thresholdText = proximityThreshold === 'all' ? 'all areas' : `${proximityThreshold}km of your locations`;
+                document.getElementById('alerts-count-text').textContent = `Showing ${alertCount} alerts within ${thresholdText}`;
+                document.getElementById('map-last-updated').textContent = new Date().toLocaleTimeString();
+                
+                console.log(`Loaded ${alertCount} nearby disaster alerts`);
+                
+            } catch (error) {
+                console.error('Error loading disaster alerts:', error);
+                document.getElementById('alerts-count-text').textContent = 'Error loading disaster alerts';
+            }
+        }
+        
+        // --- Geolocation Feature ---
+        
+        function useMyLocation() {
+            if (!navigator.geolocation) {
+                alert('Geolocation is not supported by your browser');
+                return;
+            }
+            
+            const btn = document.getElementById('geolocation-btn-text');
+            const originalText = btn.textContent;
+            btn.textContent = '⏳ Getting location...';
+            
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const { latitude, longitude } = position.coords;
+                    
+                    // Center map on user position
+                    if (userLocationMap) {
+                        userLocationMap.setView([latitude, longitude], 10);
+                        
+                        // Add temporary marker
+                        const tempMarker = L.marker([latitude, longitude])
+                            .bindPopup('📍 You are here')
+                            .addTo(userLocationMap)
+                            .openPopup();
+                        
+                        // Reverse geocode to get location name
+                        const location = await reverseGeocode(latitude, longitude);
+                        
+                        if (location && location.city) {
+                            const confirmAdd = confirm(`Add ${location.city}, ${location.country} to your saved locations?`);
+                            if (confirmAdd) {
+                                document.getElementById('new-location-city').value = location.city;
+                                document.getElementById('new-location-country').value = location.country;
+                                document.getElementById('selected-lat').value = latitude.toFixed(4);
+                                document.getElementById('selected-lon').value = longitude.toFixed(4);
+                                showAddLocationModal();
+                            }
+                            
+                            // Remove temporary marker after 5 seconds
+                            setTimeout(() => userLocationMap.removeLayer(tempMarker), 5000);
+                        }
+                    }
+                    
+                    btn.textContent = originalText;
+                },
+                (error) => {
+                    let errorMsg = 'Unable to get your location';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = 'Location access denied. Please enable location permissions.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = 'Location information unavailable.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = 'Location request timed out.';
+                            break;
+                    }
+                    alert(errorMsg);
+                    btn.textContent = originalText;
+                }
+            );
+        }
+        
+        // --- Location Search Feature ---
+        
+        function toggleLocationSearch() {
+            const searchBox = document.getElementById('location-search-box');
+            searchBox.classList.toggle('hidden');
+            
+            if (!searchBox.classList.contains('hidden')) {
+                document.getElementById('location-search-input').focus();
+            } else {
+                document.getElementById('location-search-input').value = '';
+                document.getElementById('search-results-dropdown').classList.add('hidden');
+            }
+        }
+        
+        function debouncedLocationSearch() {
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => {
+                const query = document.getElementById('location-search-input').value.trim();
+                if (query.length >= 3) {
+                    searchLocation(query);
+                } else {
+                    document.getElementById('search-results-dropdown').classList.add('hidden');
+                }
+            }, 300);
+        }
+        
+        async function searchLocation(query) {
+            try {
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`,
+                    {
+                        headers: {
+                            'User-Agent': 'AegisAI-DisasterDashboard/1.0'
+                        }
+                    }
+                );
+                
+                const results = await response.json();
+                displaySearchResults(results);
+                
+            } catch (error) {
+                console.error('Error searching location:', error);
+            }
+        }
+        
+        function displaySearchResults(results) {
+            const dropdown = document.getElementById('search-results-dropdown');
+            
+            if (!results || results.length === 0) {
+                dropdown.innerHTML = '<div class="p-4 text-center text-slate-500">No results found</div>';
+                dropdown.classList.remove('hidden');
+                return;
+            }
+            
+            dropdown.innerHTML = results.map(result => `
+                <div class="search-result-item" onclick="selectSearchResult(${result.lat}, ${result.lon}, '${result.display_name.replace(/'/g, "\\'")}')">
+                    <div class="font-medium text-sm">${result.display_name}</div>
+                    <div class="text-xs text-slate-500">${result.type}</div>
+                </div>
+            `).join('');
+            
+            dropdown.classList.remove('hidden');
+        }
+        
+        function selectSearchResult(lat, lon, displayName) {
+            // Center map on selected location
+            if (userLocationMap) {
+                userLocationMap.setView([lat, lon], 12);
+                
+                // Add temporary marker
+                const tempMarker = L.marker([lat, lon])
+                    .bindPopup(`
+                        <div class="text-center">
+                            <p class="font-medium mb-2">${displayName}</p>
+                            <button onclick="addSearchResultToLocations(${lat}, ${lon})" class="px-3 py-1 bg-sky-500 text-white rounded text-xs hover:bg-sky-600">
+                                Add to Saved Locations
+                            </button>
+                        </div>
+                    `)
+                    .addTo(userLocationMap)
+                    .openPopup();
+            }
+            
+            // Hide search dropdown
+            document.getElementById('search-results-dropdown').classList.add('hidden');
+            document.getElementById('location-search-input').value = '';
+        }
+        
+        async function addSearchResultToLocations(lat, lon) {
+            const location = await reverseGeocode(lat, lon);
+            if (location && location.city) {
+                document.getElementById('new-location-city').value = location.city;
+                document.getElementById('new-location-country').value = location.country;
+                document.getElementById('selected-lat').value = lat.toFixed(4);
+                document.getElementById('selected-lon').value = lon.toFixed(4);
+                showAddLocationModal();
+            } else {
+                alert('Could not determine location name. Please enter manually.');
+                showAddLocationModal();
+            }
+        }
+        
+        // --- Proximity Filter ---
+        
+        function updateProximityFilter() {
+            const value = document.getElementById('proximity-filter').value;
+            proximityThreshold = value === 'all' ? 'all' : parseInt(value);
+            
+            // Save to localStorage
+            localStorage.setItem('proximity_threshold', value);
+            
+            // Reload alerts
+            loadNearbyDisasterAlerts();
+        }
+        
+        // --- Refresh Map ---
+        
+        async function refreshDashboardMap() {
+            console.log('Refreshing dashboard map...');
+            await loadUserLocationsOnMap();
+        }
+        
+        // --- Filter Alerts for Specific Location ---
+        
+        function filterAlertsForLocation(cityName) {
+            // This would filter the alerts list - placeholder for now
+            alert(`Filtering alerts for ${cityName} - Feature coming soon!`);
+        }
+        
+        // Check authentication on page load
+        window.addEventListener('DOMContentLoaded', async () => {
+            if (!sessionToken) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            await verifySession();
+            await loadUserProfile();
+            await loadUserLocations();
+            await loadAlertPreferences();
+            
+            // Initialize map after a short delay
+            setTimeout(() => {
+                initializeUserLocationMap();
+            }, 100);
+            
+            // Load proximity preference
+            const savedProximity = localStorage.getItem('proximity_threshold');
+            if (savedProximity) {
+                document.getElementById('proximity-filter').value = savedProximity;
+                proximityThreshold = savedProximity === 'all' ? 'all' : parseInt(savedProximity);
+            }
+            
+            // Auto-refresh every 5 minutes
+            setInterval(refreshDashboardMap, 300000);
+        });
+        
+        async function verifySession() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/verify`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ session_token: sessionToken })
+                });
+                
+                const data = await response.json();
+                
+                if (!data.success) {
+                    localStorage.removeItem('session_token');
+                    localStorage.removeItem('user');
+                    window.location.href = 'login.html';
+                }
+                
+                currentUser = data.user;
+                document.getElementById('user-greeting').textContent = `Welcome, ${data.user.username}`;
+                document.getElementById('user-name-display').textContent = data.user.full_name || data.user.username;
+                
+                // Show admin link if user is admin
+                if (data.user.role === 'admin') {
+                    document.getElementById('admin-link').classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Session verification failed:', error);
+                window.location.href = 'login.html';
+            }
+        }
+        
+        async function loadUserProfile() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/user/profile`, {
+                    headers: {
+                        'Authorization': sessionToken
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const user = data.user;
+                    document.getElementById('profile-username').textContent = user.username;
+                    document.getElementById('profile-email').textContent = user.email;
+                    document.getElementById('profile-fullname').textContent = user.full_name || 'Not set';
+                    document.getElementById('profile-phone').textContent = user.phone_number || 'Not set';
+                    
+                    const memberDate = new Date(user.created_at);
+                    document.getElementById('member-since').textContent = memberDate.toLocaleDateString();
+                }
+            } catch (error) {
+                console.error('Failed to load profile:', error);
+            }
+        }
+        
+        async function loadUserLocations() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/user/locations`, {
+                    headers: {
+                        'Authorization': sessionToken
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success' && data.locations.length > 0) {
+                    const container = document.getElementById('saved-locations-container');
+                    container.innerHTML = '';
+                    
+                    document.getElementById('stat-locations').textContent = data.locations.length;
+                    
+                    // Store in global variable for map access
+                    userLocationsData = data.locations;
+                    
+                    data.locations.forEach(loc => {
+                        const locDiv = document.createElement('div');
+                        locDiv.className = 'flex items-center justify-between p-3 bg-slate-50 rounded-lg';
+                        locDiv.innerHTML = `
+                            <div>
+                                <p class="font-semibold text-slate-900">${loc.city}</p>
+                                <p class="text-sm text-slate-500">${loc.country || 'Unknown country'}</p>
+                            </div>
+                            ${loc.is_primary ? '<span class="bg-sky-500 text-white text-xs px-2 py-1 rounded">Primary</span>' : ''}
+                        `;
+                        container.appendChild(locDiv);
+                    });
+                    
+                    // Refresh map markers if map is initialized
+                    if (userLocationMap && userLocationMarkers) {
+                        await loadUserLocationsOnMap();
+                    }
+                } else {
+                    userLocationsData = [];
+                }
+            } catch (error) {
+                console.error('Failed to load locations:', error);
+                userLocationsData = [];
+            }
+        }
+        
+        async function loadAlertPreferences() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/user/alert-preferences`, {
+                    headers: {
+                        'Authorization': sessionToken
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success' && data.preferences) {
+                    const prefs = data.preferences;
+                    document.getElementById('pref-email').checked = prefs.email_alerts;
+                    document.getElementById('pref-sms').checked = prefs.sms_alerts;
+                    document.getElementById('pref-push').checked = prefs.push_notifications;
+                    document.getElementById('pref-risk-level').value = prefs.min_risk_level;
+                    
+                    // Check if phone number is required for SMS
+                    setTimeout(() => checkPhoneNumber(), 100);
+                }
+            } catch (error) {
+                console.error('Failed to load preferences:', error);
+            }
+        }
+        
+        async function updatePreferences() {
+            try {
+                const emailAlerts = document.getElementById('pref-email').checked;
+                const smsAlerts = document.getElementById('pref-sms').checked;
+                const pushNotifications = document.getElementById('pref-push').checked;
+                const minRiskLevel = parseFloat(document.getElementById('pref-risk-level').value);
+                
+                await fetch(`${API_BASE_URL}/user/alert-preferences`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': sessionToken,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email_alerts: emailAlerts,
+                        sms_alerts: smsAlerts,
+                        push_notifications: pushNotifications,
+                        min_risk_level: minRiskLevel
+                    })
+                });
+            } catch (error) {
+                console.error('Failed to update preferences:', error);
+            }
+        }
+        
+        function checkPhoneNumber() {
+            const smsEnabled = document.getElementById('pref-sms').checked;
+            const phoneNumber = document.getElementById('profile-phone').textContent;
+            const warning = document.getElementById('sms-warning');
+            
+            if (smsEnabled && (!phoneNumber || phoneNumber === '-' || phoneNumber.trim() === '')) {
+                warning.classList.remove('hidden');
+            } else {
+                warning.classList.add('hidden');
+            }
+        }
+        
+        function showAddLocationModal() {
+            document.getElementById('add-location-modal').classList.remove('hidden');
+            
+            // Initialize modal map if not already created
+            setTimeout(() => {
+                if (!window.modalMap) {
+                    console.log('Initializing modal map...');
+                    window.modalMap = L.map('modal-map', {
+                        center: [20, 0],
+                        zoom: 2,
+                        zoomControl: true
+                    });
+                    
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors',
+                        maxZoom: 18
+                    }).addTo(window.modalMap);
+                    
+                    // Add click handler for location selection
+                    window.modalMap.on('click', async (e) => {
+                        const lat = e.latlng.lat.toFixed(4);
+                        const lon = e.latlng.lng.toFixed(4);
+                        
+                        console.log('Modal map clicked:', lat, lon);
+                        
+                        try {
+                            // Show loading state
+                            document.getElementById('coords-display').textContent = 'Loading location...';
+                            document.getElementById('selected-coords').classList.remove('hidden');
+                            
+                            // Store coordinates immediately
+                            document.getElementById('selected-lat').value = lat;
+                            document.getElementById('selected-lon').value = lon;
+                            
+                            // Reverse geocode to get city/country (uses rate limiting from reverseGeocode function)
+                            const location = await reverseGeocode(parseFloat(lat), parseFloat(lon));
+                            
+                            if (location && location.city) {
+                                document.getElementById('new-location-city').value = location.city;
+                                document.getElementById('new-location-country').value = location.country || '';
+                                document.getElementById('coords-display').textContent = `${location.city}, ${location.country} (${lat}, ${lon})`;
+                            } else {
+                                // Fallback: Allow coordinate-only submission
+                                document.getElementById('coords-display').textContent = `Coordinates: Lat ${lat}, Lon ${lon}`;
+                                console.warn('Reverse geocoding failed, allowing coordinate-only submission');
+                            }
+                            
+                            // Clear previous markers
+                            window.modalMap.eachLayer(layer => {
+                                if (layer instanceof L.Marker) {
+                                    window.modalMap.removeLayer(layer);
+                                }
+                            });
+                            
+                            // Add marker at selected location
+                            const marker = L.marker([parseFloat(lat), parseFloat(lon)], {
+                                icon: L.divIcon({
+                                    className: 'custom-marker',
+                                    html: '<div class="marker-user-location">📍</div>',
+                                    iconSize: [24, 24],
+                                    iconAnchor: [12, 12]
+                                })
+                            }).addTo(window.modalMap);
+                            
+                            marker.bindPopup('Selected!').openPopup();
+                            
+                            // Center map on marker
+                            window.modalMap.setView([parseFloat(lat), parseFloat(lon)], 6);
+                            
+                        } catch (error) {
+                            console.error('Error selecting location from modal map:', error);
+                            document.getElementById('coords-display').textContent = `Coordinates: Lat ${lat}, Lon ${lon} (Location lookup failed)`;
+                            // Still allow coordinate-only submission
+                        }
+                    });
+                } else {
+                    // Map already exists, just invalidate size
+                    setTimeout(() => window.modalMap.invalidateSize(), 100);
+                }
+                
+                // If coordinates are pre-filled (from external sources), display them on the modal map
+                setTimeout(() => {
+                    const prefilledLat = document.getElementById('selected-lat').value;
+                    const prefilledLon = document.getElementById('selected-lon').value;
+                    
+                    if (prefilledLat && prefilledLon && window.modalMap) {
+                        console.log('Displaying pre-filled coordinates on modal map:', prefilledLat, prefilledLon);
+                        
+                        // Show coordinates section
+                        document.getElementById('selected-coords').classList.remove('hidden');
+                        
+                        const lat = parseFloat(prefilledLat);
+                        const lon = parseFloat(prefilledLon);
+                        const city = document.getElementById('new-location-city').value;
+                        const country = document.getElementById('new-location-country').value;
+                        
+                        // Update display
+                        if (city) {
+                            document.getElementById('coords-display').textContent = `${city}${country ? ', ' + country : ''} (${prefilledLat}, ${prefilledLon})`;
+                        } else {
+                            document.getElementById('coords-display').textContent = `Coordinates: Lat ${prefilledLat}, Lon ${prefilledLon}`;
+                        }
+                        
+                        // Clear existing markers
+                        window.modalMap.eachLayer(layer => {
+                            if (layer instanceof L.Marker) {
+                                window.modalMap.removeLayer(layer);
+                            }
+                        });
+                        
+                        // Add marker for pre-filled location
+                        const marker = L.marker([lat, lon], {
+                            icon: L.divIcon({
+                                className: 'custom-marker',
+                                html: '<div class="marker-user-location">📍</div>',
+                                iconSize: [24, 24],
+                                iconAnchor: [12, 12]
+                            })
+                        }).addTo(window.modalMap);
+                        
+                        marker.bindPopup('Pre-selected location').openPopup();
+                        
+                        // Center map on marker
+                        window.modalMap.setView([lat, lon], 6);
+                    }
+                }, 200);
+            }, 100);
+        }
+        
+        function closeAddLocationModal() {
+            document.getElementById('add-location-modal').classList.add('hidden');
+            document.getElementById('add-location-form').reset();
+            
+            // Clear coordinates display
+            document.getElementById('selected-coords').classList.add('hidden');
+            document.getElementById('selected-lat').value = '';
+            document.getElementById('selected-lon').value = '';
+            document.getElementById('coords-display').textContent = '';
+            
+            // Clear modal map markers
+            if (window.modalMap) {
+                window.modalMap.eachLayer(layer => {
+                    if (layer instanceof L.Marker) {
+                        window.modalMap.removeLayer(layer);
+                    }
+                });
+            }
+        }
+        
+        document.getElementById('add-location-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const city = document.getElementById('new-location-city').value;
+            const country = document.getElementById('new-location-country').value;
+            const isPrimary = document.getElementById('new-location-primary').checked;
+            
+            // Prepare request body
+            const body = {
+                city: city,
+                country: country || null,
+                is_primary: isPrimary
+            };
+            
+            // Include coordinates if selected from map
+            const latInput = document.getElementById('selected-lat').value;
+            const lonInput = document.getElementById('selected-lon').value;
+            if (latInput && lonInput) {
+                body.latitude = parseFloat(latInput);
+                body.longitude = parseFloat(lonInput);
+                console.log('Submitting with coordinates:', body.latitude, body.longitude);
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/user/locations`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': sessionToken,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    // Cache coordinates for future geocoding optimization
+                    if (latInput && lonInput && city) {
+                        const cacheKey = country ? `${city}, ${country}` : city;
+                        geocodeCache.set(cacheKey, {
+                            lat: parseFloat(latInput),
+                            lon: parseFloat(lonInput)
+                        });
+                        console.log('Cached coordinates for:', cacheKey);
+                    }
+                    
+                    closeAddLocationModal();
+                    await loadUserLocations();
+                    // Map will auto-refresh via loadUserLocations modification
+                }
+            } catch (error) {
+                console.error('Failed to save location:', error);
+                alert('Failed to save location. Please try again.');
+            }
+        });
+        
+
+        
+        function logout() {
+            localStorage.removeItem('session_token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+        
+        function viewAlertHistory() {
+            window.location.href = 'index.html#dashboard';
+        }
+        
+        function downloadData() {
+            alert('Data download feature coming soon!');
+        }
+    </script>
+    
+</body>
+</html>

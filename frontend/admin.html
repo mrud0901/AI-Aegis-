@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Aegis AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .tab-active {
+            border-bottom: 3px solid #0ea5e9;
+            color: #0ea5e9;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-slate-900 to-slate-800 text-white shadow-lg sticky top-0 z-50">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <ion-icon name="shield-checkmark" class="text-3xl mr-2"></ion-icon>
+                    <h1 class="text-xl font-bold">Aegis AI - Admin Panel</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-slate-300" id="admin-name">Admin</span>
+                    <a href="index.html" class="text-slate-300 hover:text-white">🏠 Home</a>
+                    <button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg text-sm font-medium">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Tabs -->
+        <div class="bg-white rounded-xl shadow-md mb-8">
+            <div class="flex border-b border-slate-200">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="flex-1 px-6 py-4 text-sm font-semibold tab-active">
+                    📊 Dashboard
+                </button>
+                <button onclick="switchTab('users')" id="tab-users" class="flex-1 px-6 py-4 text-sm font-semibold text-slate-600 hover:text-sky-600">
+                    👥 User Management
+                </button>
+                <button onclick="switchTab('queries')" id="tab-queries" class="flex-1 px-6 py-4 text-sm font-semibold text-slate-600 hover:text-sky-600">
+                    🔍 Advanced Queries
+                </button>
+                <button onclick="switchTab('analytics')" id="tab-analytics" class="flex-1 px-6 py-4 text-sm font-semibold text-slate-600 hover:text-sky-600">
+                    📈 Analytics
+                </button>
+                <button onclick="switchTab('activity')" id="tab-activity" class="flex-1 px-6 py-4 text-sm font-semibold text-slate-600 hover:text-sky-600">
+                    🕐 Activity Log
+                </button>
+                <button onclick="switchTab('alerts')" id="tab-alerts" class="flex-1 px-6 py-4 text-sm font-semibold text-slate-600 hover:text-sky-600">
+                    📱 SMS Alerts
+                </button>
+            </div>
+        </div>
+        
+        <!-- Dashboard Tab -->
+        <div id="content-dashboard" class="tab-content">
+            <!-- Statistics Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white p-6 rounded-xl shadow-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <ion-icon name="people" class="text-4xl"></ion-icon>
+                        <span class="text-xs bg-blue-400 px-2 py-1 rounded">Users</span>
+                    </div>
+                    <p class="text-3xl font-bold" id="stat-total-users">0</p>
+                    <p class="text-sm text-blue-100 mt-1">Total Users</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-green-500 to-green-600 text-white p-6 rounded-xl shadow-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <ion-icon name="checkmark-circle" class="text-4xl"></ion-icon>
+                        <span class="text-xs bg-green-400 px-2 py-1 rounded">Active</span>
+                    </div>
+                    <p class="text-3xl font-bold" id="stat-active-users">0</p>
+                    <p class="text-sm text-green-100 mt-1">Active Users</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-orange-500 to-orange-600 text-white p-6 rounded-xl shadow-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <ion-icon name="alert-circle" class="text-4xl"></ion-icon>
+                        <span class="text-xs bg-orange-400 px-2 py-1 rounded">Predictions</span>
+                    </div>
+                    <p class="text-3xl font-bold" id="stat-predictions">0</p>
+                    <p class="text-sm text-orange-100 mt-1">Total Predictions</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-purple-500 to-purple-600 text-white p-6 rounded-xl shadow-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <ion-icon name="notifications" class="text-4xl"></ion-icon>
+                        <span class="text-xs bg-purple-400 px-2 py-1 rounded">Alerts</span>
+                    </div>
+                    <p class="text-3xl font-bold" id="stat-high-risk">0</p>
+                    <p class="text-sm text-purple-100 mt-1">High Risk Alerts</p>
+                </div>
+            </div>
+            
+            <!-- Quick Stats Row -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-4">New Users</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Today:</span>
+                            <span class="font-bold text-sky-600" id="stat-new-today">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">This Week:</span>
+                            <span class="font-bold text-sky-600" id="stat-new-week">0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-4">Active Sessions</h3>
+                    <p class="text-4xl font-bold text-green-600" id="stat-sessions">0</p>
+                    <p class="text-sm text-slate-500 mt-2">Currently logged in</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-4">SMS Alerts Sent</h3>
+                    <p class="text-4xl font-bold text-purple-600" id="stat-sms-sent">0</p>
+                    <p class="text-sm text-slate-500 mt-2">Total alerts delivered</p>
+                </div>
+            </div>
+            
+            <!-- System Overview -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold text-slate-900 mb-4">System Overview</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-semibold text-slate-700 mb-3">Users by Role</h4>
+                        <div id="users-by-role" class="space-y-2">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-slate-700 mb-3">Quick Actions</h4>
+                        <div class="space-y-2">
+                            <button onclick="switchTab('users')" class="w-full bg-sky-500 hover:bg-sky-600 text-white py-2 rounded-lg text-sm">
+                                Manage Users
+                            </button>
+                            <button onclick="exportData()" class="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg text-sm">
+                                Export All Data
+                            </button>
+                            <button onclick="viewSystemLogs()" class="w-full bg-purple-500 hover:bg-purple-600 text-white py-2 rounded-lg text-sm">
+                                View System Logs
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Users Tab -->
+        <div id="content-users" class="tab-content hidden">
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <!-- Search and Filter Bar -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <input type="text" 
+                           id="user-search" 
+                           placeholder="Search users by username, email, or name..."
+                           class="md:col-span-2 px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none"
+                           onkeypress="if(event.key==='Enter') searchUsers()">
+                    <select id="filter-role" class="px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none" onchange="filterUsers()">
+                        <option value="">All Roles</option>
+                        <option value="user">Users Only</option>
+                        <option value="admin">Admins Only</option>
+                    </select>
+                    <select id="filter-status" class="px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none" onchange="filterUsers()">
+                        <option value="">All Status</option>
+                        <option value="active">Active Only</option>
+                        <option value="inactive">Inactive Only</option>
+                    </select>
+                </div>
+                
+                <div class="flex gap-4 mb-6">
+                    <button onclick="searchUsers()" class="bg-sky-500 hover:bg-sky-600 text-white px-6 py-3 rounded-lg font-medium">
+                        🔍 Search
+                    </button>
+                    <button onclick="loadAllUsers()" class="bg-slate-500 hover:bg-slate-600 text-white px-6 py-3 rounded-lg font-medium">
+                        🔄 Refresh
+                    </button>
+                    <button onclick="exportUsers()" class="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-lg font-medium">
+                        📥 Export CSV
+                    </button>
+                </div>
+                
+                <!-- Users Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-slate-100">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">
+                                    <input type="checkbox" id="select-all" onchange="toggleSelectAll()" class="rounded">
+                                </th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase cursor-pointer" onclick="sortTable('id')">
+                                    ID ↕
+                                </th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase cursor-pointer" onclick="sortTable('username')">
+                                    Username ↕
+                                </th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Email</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Full Name</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Phone</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Role</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Status</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase cursor-pointer" onclick="sortTable('created_at')">
+                                    Created ↕
+                                </th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Last Login</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body" class="divide-y divide-slate-200">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Bulk Actions -->
+                <div class="flex gap-4 mt-6 items-center">
+                    <span class="text-sm text-slate-600" id="selected-count">0 users selected</span>
+                    <button onclick="bulkActivate()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                        ✓ Activate Selected
+                    </button>
+                    <button onclick="bulkDeactivate()" class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                        ✗ Deactivate Selected
+                    </button>
+                    <button onclick="bulkDelete()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                        🗑️ Delete Selected
+                    </button>
+                </div>
+                
+                <div id="users-loading" class="text-center py-8 text-slate-500">
+                    Loading users...
+                </div>
+            </div>
+        </div>
+        
+        <!-- Queries Tab -->
+        <div id="content-queries" class="tab-content hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition cursor-pointer" onclick="runPredefinedQuery('never_logged_in')">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-2">👤 Never Logged In</h3>
+                    <p class="text-sm text-slate-600">Find users who registered but never logged in</p>
+                    <button class="mt-4 w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg text-sm">Run Query</button>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition cursor-pointer" onclick="runPredefinedQuery('inactive_30days')">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-2">⏰ Inactive 30+ Days</h3>
+                    <p class="text-sm text-slate-600">Users inactive for more than 30 days</p>
+                    <button class="mt-4 w-full bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-lg text-sm">Run Query</button>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition cursor-pointer" onclick="runPredefinedQuery('new_today')">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-2">🆕 Registered Today</h3>
+                    <p class="text-sm text-slate-600">Users who joined today</p>
+                    <button class="mt-4 w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg text-sm">Run Query</button>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition cursor-pointer" onclick="runPredefinedQuery('admins')">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-2">🔐 All Admins</h3>
+                    <p class="text-sm text-slate-600">List all admin accounts</p>
+                    <button class="mt-4 w-full bg-purple-500 hover:bg-purple-600 text-white py-2 rounded-lg text-sm">Run Query</button>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition cursor-pointer" onclick="runPredefinedQuery('no_phone')">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-2">📱 Missing Phone</h3>
+                    <p class="text-sm text-slate-600">Users without phone numbers</p>
+                    <button class="mt-4 w-full bg-cyan-500 hover:bg-cyan-600 text-white py-2 rounded-lg text-sm">Run Query</button>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition cursor-pointer" onclick="openCustomQuery()">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-2">⚙️ Custom Query</h3>
+                    <p class="text-sm text-slate-600">Build your own query</p>
+                    <button class="mt-4 w-full bg-slate-500 hover:bg-slate-600 text-white py-2 rounded-lg text-sm">Build Query</button>
+                </div>
+            </div>
+            
+            <div id="query-results-section" class="hidden bg-white rounded-xl shadow-md p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-slate-900">Query Results</h3>
+                    <button onclick="closeQueryResults()" class="text-slate-400 hover:text-slate-600">&times;</button>
+                </div>
+                <div id="query-results-table" class="overflow-x-auto">
+                    <!-- Results populated here -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Analytics Tab -->
+        <div id="content-analytics" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-xl font-bold text-slate-900 mb-4">User Growth</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 bg-blue-50 rounded-lg">
+                            <span class="text-slate-700">Total Registered Users</span>
+                            <span class="text-2xl font-bold text-blue-600" id="analytics-total">0</span>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-green-50 rounded-lg">
+                            <span class="text-slate-700">Active Users</span>
+                            <span class="text-2xl font-bold text-green-600" id="analytics-active">0</span>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-red-50 rounded-lg">
+                            <span class="text-slate-700">Inactive Users</span>
+                            <span class="text-2xl font-bold text-red-600" id="analytics-inactive">0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-xl font-bold text-slate-900 mb-4">Prediction Analytics</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 bg-purple-50 rounded-lg">
+                            <span class="text-slate-700">Total Predictions</span>
+                            <span class="text-2xl font-bold text-purple-600" id="analytics-predictions">0</span>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-orange-50 rounded-lg">
+                            <span class="text-slate-700">High Risk Alerts</span>
+                            <span class="text-2xl font-bold text-orange-600" id="analytics-highrisk">0</span>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-cyan-50 rounded-lg">
+                            <span class="text-slate-700">Cities Analyzed</span>
+                            <span class="text-2xl font-bold text-cyan-600" id="analytics-cities">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Activity Tab -->
+        <div id="content-activity" class="tab-content hidden">
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold text-slate-900 mb-6">Recent User Activity</h3>
+                <div id="activity-list" class="space-y-3">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- SMS Alerts Tab -->
+        <div id="content-alerts" class="tab-content hidden">
+            <!-- Alert System Status -->
+            <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                <h3 class="text-xl font-bold text-slate-900 mb-4">📱 SMS Alert System Status</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <p class="text-sm text-slate-600 mb-1">Total Users</p>
+                        <p class="text-3xl font-bold text-blue-600" id="alert-total-users">0</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <p class="text-sm text-slate-600 mb-1">SMS Enabled Users</p>
+                        <p class="text-3xl font-bold text-green-600" id="alert-sms-enabled">0</p>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg">
+                        <p class="text-sm text-slate-600 mb-1">Twilio Status</p>
+                        <p class="text-lg font-bold" id="alert-twilio-status">
+                            <span class="text-yellow-600">Checking...</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Send Alert Form -->
+            <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                <h3 class="text-xl font-bold text-slate-900 mb-4">📢 Send Alert to All Users</h3>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Alert Type</label>
+                            <select id="alert-type" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none">
+                                <option value="general">General Alert</option>
+                                <option value="cyclone">Cyclone Warning</option>
+                                <option value="flood">Flood Warning</option>
+                                <option value="rainfall">Heavy Rainfall Alert</option>
+                                <option value="emergency">Emergency Alert</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Risk Level</label>
+                            <select id="alert-risk-level" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none">
+                                <option value="">None</option>
+                                <option value="LOW">Low</option>
+                                <option value="MODERATE">Moderate</option>
+                                <option value="HIGH">High</option>
+                                <option value="CRITICAL">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">City/Region (Optional)</label>
+                        <input type="text" 
+                               id="alert-city" 
+                               placeholder="e.g., Mumbai, Goa, Chennai"
+                               class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Alert Message *</label>
+                        <textarea id="alert-message" 
+                                  rows="4" 
+                                  maxlength="160"
+                                  placeholder="Enter your alert message (max 160 characters for SMS)"
+                                  class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none resize-none"></textarea>
+                        <div class="flex justify-between mt-2 text-sm">
+                            <span class="text-slate-500">SMS messages are limited to 160 characters</span>
+                            <span id="char-count" class="text-slate-600">0/160</span>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        <div class="flex items-start gap-3">
+                            <ion-icon name="warning" class="text-yellow-600 text-xl flex-shrink-0 mt-0.5"></ion-icon>
+                            <div>
+                                <h4 class="font-semibold text-yellow-900 mb-1">Warning</h4>
+                                <p class="text-sm text-yellow-800">This will send an SMS to all users who have SMS alerts enabled and have provided a phone number. This action cannot be undone.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4" id="alert-preview">
+                        <h4 class="font-semibold text-blue-900 mb-2">📨 Message Preview:</h4>
+                        <p class="text-sm text-blue-800 font-mono whitespace-pre-wrap" id="preview-text">Your message will appear here...</p>
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <button onclick="sendTestAlert()" class="bg-purple-500 hover:bg-purple-600 text-white px-6 py-3 rounded-lg font-medium">
+                            🧪 Send Test to My Phone
+                        </button>
+                        <button onclick="sendBroadcastAlert()" class="flex-1 bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-lg font-medium">
+                            📢 Send to All Users
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert History -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold text-slate-900 mb-4">📋 Recent Alert History</h3>
+                <div id="alert-history" class="space-y-3">
+                    <p class="text-slate-500 text-sm">No alerts sent yet</p>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Edit User Modal -->
+    <div id="edit-user-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <h3 class="text-xl font-bold mb-4">Edit User Account</h3>
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Username</label>
+                        <input type="text" id="edit-username" class="w-full px-4 py-2 rounded-lg border border-slate-300 bg-slate-100" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Email</label>
+                        <input type="email" id="edit-email" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Full Name</label>
+                        <input type="text" id="edit-fullname" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Phone Number</label>
+                        <input type="tel" id="edit-phone" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Location</label>
+                        <input type="text" id="edit-location" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Role</label>
+                        <select id="edit-user-role" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none">
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="border-t pt-4">
+                    <h4 class="font-semibold text-slate-700 mb-3">Account Status</h4>
+                    <div class="flex items-center gap-3">
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="edit-is-active" class="rounded">
+                            <span class="text-sm text-slate-700">Account Active</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="border-t pt-4">
+                    <h4 class="font-semibold text-slate-700 mb-2">Account Info</h4>
+                    <div class="text-sm text-slate-600 space-y-1">
+                        <p>User ID: <span id="edit-user-id" class="font-mono">-</span></p>
+                        <p>Created: <span id="edit-created-at">-</span></p>
+                        <p>Last Login: <span id="edit-last-login">-</span></p>
+                    </div>
+                </div>
+                
+                <div class="flex gap-3 pt-4">
+                    <button onclick="saveUserChanges()" class="flex-1 bg-sky-500 hover:bg-sky-600 text-white py-2 rounded-lg font-medium">
+                        💾 Save Changes
+                    </button>
+                    <button onclick="viewUserDetails()" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg font-medium">
+                        📋 View Full Details
+                    </button>
+                    <button onclick="closeEditModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-6 py-2 rounded-lg font-medium">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- User Details Modal -->
+    <div id="user-details-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl p-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Complete User Profile</h3>
+                <button onclick="closeDetailsModal()" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+            </div>
+            
+            <div id="user-details-content" class="space-y-6">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Query Builder Modal -->
+    <div id="query-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <h3 class="text-xl font-bold mb-4">🔍 Advanced User Query</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Query Type</label>
+                    <select id="query-type" class="w-full px-4 py-2 rounded-lg border border-slate-300" onchange="updateQueryFields()">
+                        <option value="users_created_after">Users created after date</option>
+                        <option value="users_never_logged_in">Users who never logged in</option>
+                        <option value="users_inactive_since">Inactive users since date</option>
+                        <option value="users_by_location">Users by location</option>
+                        <option value="users_with_saved_locations">Users with saved locations</option>
+                        <option value="users_alert_preferences">Users with specific alert preferences</option>
+                    </select>
+                </div>
+                
+                <div id="query-params" class="space-y-3">
+                    <!-- Dynamic fields based on query type -->
+                </div>
+                
+                <div class="flex gap-3">
+                    <button onclick="executeQuery()" class="flex-1 bg-sky-500 hover:bg-sky-600 text-white py-2 rounded-lg font-medium">
+                        ▶️ Execute Query
+                    </button>
+                    <button onclick="closeQueryModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-6 py-2 rounded-lg font-medium">
+                        Cancel
+                    </button>
+                </div>
+                
+                <div id="query-results" class="hidden">
+                    <h4 class="font-semibold text-slate-700 mb-3">Query Results</h4>
+                    <div id="query-results-content" class="bg-slate-50 p-4 rounded-lg max-h-96 overflow-y-auto">
+                        <!-- Results shown here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:5000';
+        let sessionToken = localStorage.getItem('session_token');
+        let currentEditUserId = null;
+        let currentEditUserData = null;
+        let allUsersData = [];
+        let selectedUsers = new Set();
+        
+        // Check admin access
+        window.addEventListener('DOMContentLoaded', async () => {
+            if (!sessionToken) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            await verifyAdmin();
+            await loadDashboardData();
+        });
+        
+        async function verifyAdmin() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_token: sessionToken })
+                });
+                
+                const data = await response.json();
+                
+                if (!data.success) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                
+                // Check if user is admin
+                const profileResponse = await fetch(`${API_BASE_URL}/user/profile`, {
+                    headers: { 'Authorization': sessionToken }
+                });
+                
+                const profileData = await profileResponse.json();
+                
+                if (profileData.user.role !== 'admin') {
+                    alert('Admin access required');
+                    window.location.href = 'dashboard.html';
+                    return;
+                }
+                
+                document.getElementById('admin-name').textContent = profileData.user.username;
+            } catch (error) {
+                console.error('Verification failed:', error);
+                window.location.href = 'login.html';
+            }
+        }
+        
+        async function loadDashboardData() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/statistics`, {
+                    headers: { 'Authorization': sessionToken }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const userStats = data.user_stats;
+                    const disasterStats = data.disaster_stats;
+                    
+                    // Update dashboard
+                    document.getElementById('stat-total-users').textContent = userStats.total_users;
+                    document.getElementById('stat-active-users').textContent = userStats.active_users;
+                    document.getElementById('stat-predictions').textContent = disasterStats.total_predictions;
+                    document.getElementById('stat-high-risk').textContent = disasterStats.high_risk_alerts;
+                    document.getElementById('stat-new-today').textContent = userStats.new_users_today;
+                    document.getElementById('stat-new-week').textContent = userStats.new_users_week;
+                    document.getElementById('stat-sessions').textContent = userStats.active_sessions;
+                    document.getElementById('stat-sms-sent').textContent = disasterStats.total_sms_alerts;
+                    
+                    // Analytics
+                    document.getElementById('analytics-total').textContent = userStats.total_users;
+                    document.getElementById('analytics-active').textContent = userStats.active_users;
+                    document.getElementById('analytics-inactive').textContent = userStats.inactive_users;
+                    document.getElementById('analytics-predictions').textContent = disasterStats.total_predictions;
+                    document.getElementById('analytics-highrisk').textContent = disasterStats.high_risk_alerts;
+                    document.getElementById('analytics-cities').textContent = disasterStats.cities_analyzed;
+                    
+                    // Users by role
+                    const roleContainer = document.getElementById('users-by-role');
+                    roleContainer.innerHTML = '';
+                    userStats.users_by_role.forEach(role => {
+                        roleContainer.innerHTML += `
+                            <div class="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
+                                <span class="font-medium text-slate-700 capitalize">${role.role}</span>
+                                <span class="bg-sky-500 text-white px-3 py-1 rounded-full text-sm font-bold">${role.count}</span>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load dashboard data:', error);
+            }
+        }
+        
+        async function loadAllUsers() {
+            const tbody = document.getElementById('users-table-body');
+            const loading = document.getElementById('users-loading');
+            
+            tbody.innerHTML = '';
+            loading.classList.remove('hidden');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/users`, {
+                    headers: { 'Authorization': sessionToken }
+                });
+                
+                const data = await response.json();
+                
+                loading.classList.add('hidden');
+                
+                if (data.status === 'success' && data.users.length > 0) {
+                    allUsersData = data.users;
+                    data.users.forEach(user => {
+                        tbody.innerHTML += createUserRow(user);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="11" class="text-center py-8 text-slate-500">No users found</td></tr>';
+                }
+            } catch (error) {
+                loading.classList.add('hidden');
+                tbody.innerHTML = '<tr><td colspan="11" class="text-center py-8 text-red-500">Failed to load users</td></tr>';
+            }
+        }
+        
+        async function searchUsers() {
+            const query = document.getElementById('user-search').value.trim();
+            
+            if (!query) {
+                loadAllUsers();
+                return;
+            }
+            
+            const tbody = document.getElementById('users-table-body');
+            const loading = document.getElementById('users-loading');
+            
+            tbody.innerHTML = '';
+            loading.classList.remove('hidden');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/users/search?q=${encodeURIComponent(query)}`, {
+                    headers: { 'Authorization': sessionToken }
+                });
+                
+                const data = await response.json();
+                
+                loading.classList.add('hidden');
+                
+                if (data.status === 'success' && data.users.length > 0) {
+                    data.users.forEach(user => {
+                        tbody.innerHTML += createUserRow(user);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-500">No users found</td></tr>';
+                }
+            } catch (error) {
+                loading.classList.add('hidden');
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-red-500">Search failed</td></tr>';
+            }
+        }
+        
+        function createUserRow(user) {
+            const statusBadge = user.is_active ? 
+                '<span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-medium">Active</span>' :
+                '<span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-medium">Inactive</span>';
+            
+            const roleBadge = user.role === 'admin' ?
+                '<span class="bg-purple-100 text-purple-700 px-2 py-1 rounded text-xs font-semibold">Admin</span>' :
+                '<span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-medium">User</span>';
+            
+            const createdDate = new Date(user.created_at).toLocaleDateString();
+            const lastLogin = user.last_login ? new Date(user.last_login).toLocaleDateString() : 'Never';
+            
+            return `
+                <tr class="hover:bg-slate-50" data-user-id="${user.id}">
+                    <td class="px-4 py-3 text-sm">
+                        <input type="checkbox" class="user-checkbox rounded" data-user-id="${user.id}" onchange="updateSelectedCount()">
+                    </td>
+                    <td class="px-4 py-3 text-sm">${user.id}</td>
+                    <td class="px-4 py-3 text-sm font-medium">${user.username}</td>
+                    <td class="px-4 py-3 text-sm">${user.email}</td>
+                    <td class="px-4 py-3 text-sm">${user.full_name || '-'}</td>
+                    <td class="px-4 py-3 text-sm">${user.phone_number || '-'}</td>
+                    <td class="px-4 py-3 text-sm">${roleBadge}</td>
+                    <td class="px-4 py-3 text-sm">${statusBadge}</td>
+                    <td class="px-4 py-3 text-sm">${createdDate}</td>
+                    <td class="px-4 py-3 text-sm text-slate-600">${lastLogin}</td>
+                    <td class="px-4 py-3 text-sm">
+                        <button onclick='editUser(${JSON.stringify(user).replace(/'/g, "&apos;")})' class="text-blue-600 hover:text-blue-800 mr-2" title="Edit">
+                            ✏️
+                        </button>
+                        <button onclick="viewUserLocations(${user.id})" class="text-purple-600 hover:text-purple-800 mr-2" title="View Locations">
+                            📍
+                        </button>
+                        <button onclick="toggleUserStatus(${user.id})" class="text-orange-600 hover:text-orange-800 mr-2" title="Toggle Status">
+                            🔄
+                        </button>
+                        <button onclick="deleteUser(${user.id}, '${user.username}')" class="text-red-600 hover:text-red-800" title="Delete">
+                            🗑️
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }
+        
+        function editUser(userData) {
+            currentEditUserId = userData.id;
+            currentEditUserData = userData;
+            
+            document.getElementById('edit-user-id').textContent = userData.id;
+            document.getElementById('edit-username').value = userData.username;
+            document.getElementById('edit-email').value = userData.email || '';
+            document.getElementById('edit-fullname').value = userData.full_name || '';
+            document.getElementById('edit-phone').value = userData.phone_number || '';
+            document.getElementById('edit-location').value = userData.location || '';
+            document.getElementById('edit-user-role').value = userData.role;
+            document.getElementById('edit-is-active').checked = userData.is_active;
+            document.getElementById('edit-created-at').textContent = new Date(userData.created_at).toLocaleString();
+            document.getElementById('edit-last-login').textContent = userData.last_login ? new Date(userData.last_login).toLocaleString() : 'Never';
+            
+            document.getElementById('edit-user-modal').classList.remove('hidden');
+        }
+        
+        function closeEditModal() {
+            document.getElementById('edit-user-modal').classList.add('hidden');
+            currentEditUserId = null;
+        }
+        
+        async function saveUserChanges() {
+            const newRole = document.getElementById('edit-user-role').value;
+            const isActive = document.getElementById('edit-is-active').checked;
+            
+            try {
+                // Update role
+                await fetch(`${API_BASE_URL}/admin/users/${currentEditUserId}/role`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': sessionToken,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ role: newRole })
+                });
+                
+                // Update status if changed
+                if (isActive !== currentEditUserData.is_active) {
+                    await fetch(`${API_BASE_URL}/admin/users/${currentEditUserId}/toggle`, {
+                        method: 'PUT',
+                        headers: { 'Authorization': sessionToken }
+                    });
+                }
+                
+                // Update profile info
+                const profileData = {
+                    email: document.getElementById('edit-email').value,
+                    full_name: document.getElementById('edit-fullname').value,
+                    phone_number: document.getElementById('edit-phone').value,
+                    location: document.getElementById('edit-location').value
+                };
+                
+                await fetch(`${API_BASE_URL}/user/profile`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': sessionToken,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ user_id: currentEditUserId, ...profileData })
+                });
+                
+                closeEditModal();
+                loadAllUsers();
+                loadDashboardData();
+                alert('User updated successfully!');
+            } catch (error) {
+                alert('Error updating user: ' + error.message);
+            }
+        }
+        
+        async function toggleUserStatus(userId, showConfirm = true) {
+            if (showConfirm && !confirm('Toggle user status?')) return;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/users/${userId}/toggle`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': sessionToken }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    loadAllUsers();
+                    loadDashboardData();
+                }
+            } catch (error) {
+                alert('Failed to toggle user status');
+            }
+        }
+        
+        async function deleteUser(userId, username) {
+            if (!confirm(`Are you sure you want to delete user "${username}"? This action cannot be undone.`)) return;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': sessionToken }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    loadAllUsers();
+                    loadDashboardData();
+                } else {
+                    alert('Failed to delete user');
+                }
+            } catch (error) {
+                alert('Error deleting user');
+            }
+        }
+        
+        async function loadActivityLog() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/activity`, {
+                    headers: { 'Authorization': sessionToken }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const activityList = document.getElementById('activity-list');
+                    activityList.innerHTML = '';
+                    
+                    data.activity.forEach(activity => {
+                        const lastLogin = activity.last_login ? new Date(activity.last_login).toLocaleString() : 'Never';
+                        const created = new Date(activity.created_at).toLocaleString();
+                        
+                        activityList.innerHTML += `
+                            <div class="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
+                                <div>
+                                    <p class="font-semibold text-slate-900">${activity.username}</p>
+                                    <p class="text-sm text-slate-600">${activity.email}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm text-slate-700">Last Login: ${lastLogin}</p>
+                                    <p class="text-xs text-slate-500">Joined: ${created}</p>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load activity:', error);
+            }
+        }
+        
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+            document.querySelectorAll('[id^="tab-"]').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-slate-600');
+            });
+            
+            // Show selected tab
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            const tabBtn = document.getElementById(`tab-${tabName}`);
+            tabBtn.classList.add('tab-active');
+            tabBtn.classList.remove('text-slate-600');
+            
+            // Load data for specific tabs
+            if (tabName === 'users') {
+                loadAllUsers();
+            } else if (tabName === 'activity') {
+                loadActivityLog();
+            } else if (tabName === 'queries') {
+                loadAllUsers(); // Need user data for queries
+            } else if (tabName === 'alerts') {
+                loadAlertStatus();
+                updateAlertPreview();
+            }
+        }
+        
+        function toggleSelectAll() {
+            const checkboxes = document.querySelectorAll('.user-checkbox');
+            const selectAll = document.getElementById('select-all').checked;
+            checkboxes.forEach(cb => {
+                cb.checked = selectAll;
+                if (selectAll) {
+                    selectedUsers.add(parseInt(cb.dataset.userId));
+                } else {
+                    selectedUsers.clear();
+                }
+            });
+            updateSelectedCount();
+        }
+        
+        function updateSelectedCount() {
+            selectedUsers.clear();
+            document.querySelectorAll('.user-checkbox:checked').forEach(cb => {
+                selectedUsers.add(parseInt(cb.dataset.userId));
+            });
+            document.getElementById('selected-count').textContent = `${selectedUsers.size} users selected`;
+        }
+        
+        async function bulkActivate() {
+            if (selectedUsers.size === 0) {
+                alert('No users selected');
+                return;
+            }
+            
+            if (!confirm(`Activate ${selectedUsers.size} users?`)) return;
+            
+            for (const userId of selectedUsers) {
+                const user = allUsersData.find(u => u.id === userId);
+                if (user && !user.is_active) {
+                    await toggleUserStatus(userId, false);
+                }
+            }
+            selectedUsers.clear();
+            loadAllUsers();
+        }
+        
+        async function bulkDeactivate() {
+            if (selectedUsers.size === 0) {
+                alert('No users selected');
+                return;
+            }
+            
+            if (!confirm(`Deactivate ${selectedUsers.size} users?`)) return;
+            
+            for (const userId of selectedUsers) {
+                const user = allUsersData.find(u => u.id === userId);
+                if (user && user.is_active) {
+                    await toggleUserStatus(userId, false);
+                }
+            }
+            selectedUsers.clear();
+            loadAllUsers();
+        }
+        
+        async function bulkDelete() {
+            if (selectedUsers.size === 0) {
+                alert('No users selected');
+                return;
+            }
+            
+            if (!confirm(`PERMANENTLY DELETE ${selectedUsers.size} users? This cannot be undone!`)) return;
+            
+            for (const userId of selectedUsers) {
+                await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': sessionToken }
+                });
+            }
+            
+            selectedUsers.clear();
+            loadAllUsers();
+            loadDashboardData();
+        }
+        
+        function filterUsers() {
+            const role = document.getElementById('filter-role').value;
+            const status = document.getElementById('filter-status').value;
+            
+            const tbody = document.getElementById('users-table-body');
+            tbody.innerHTML = '';
+            
+            let filtered = allUsersData;
+            
+            if (role) {
+                filtered = filtered.filter(u => u.role === role);
+            }
+            
+            if (status === 'active') {
+                filtered = filtered.filter(u => u.is_active);
+            } else if (status === 'inactive') {
+                filtered = filtered.filter(u => !u.is_active);
+            }
+            
+            if (filtered.length > 0) {
+                filtered.forEach(user => {
+                    tbody.innerHTML += createUserRow(user);
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="11" class="text-center py-8 text-slate-500">No users match filters</td></tr>';
+            }
+        }
+        
+        let sortDirection = {};
+        function sortTable(column) {
+            sortDirection[column] = !sortDirection[column];
+            const ascending = sortDirection[column];
+            
+            allUsersData.sort((a, b) => {
+                let aVal = a[column];
+                let bVal = b[column];
+                
+                if (column === 'created_at') {
+                    aVal = new Date(aVal);
+                    bVal = new Date(bVal);
+                }
+                
+                if (aVal < bVal) return ascending ? -1 : 1;
+                if (aVal > bVal) return ascending ? 1 : -1;
+                return 0;
+            });
+            
+            const tbody = document.getElementById('users-table-body');
+            tbody.innerHTML = '';
+            allUsersData.forEach(user => {
+                tbody.innerHTML += createUserRow(user);
+            });
+        }
+        
+        function exportUsers() {
+            const csv = ['ID,Username,Email,Full Name,Phone,Location,Role,Status,Created,Last Login'];
+            
+            allUsersData.forEach(user => {
+                csv.push([
+                    user.id,
+                    user.username,
+                    user.email,
+                    user.full_name || '',
+                    user.phone_number || '',
+                    user.location || '',
+                    user.role,
+                    user.is_active ? 'Active' : 'Inactive',
+                    new Date(user.created_at).toLocaleString(),
+                    user.last_login ? new Date(user.last_login).toLocaleString() : 'Never'
+                ].join(','));
+            });
+            
+            const blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `users_export_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+        }
+        
+        async function viewUserLocations(userId) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/user/locations?user_id=${userId}`, {
+                    headers: { 'Authorization': sessionToken }
+                });
+                
+                const data = await response.json();
+                
+                if (data.locations && data.locations.length > 0) {
+                    const locationsHtml = data.locations.map(loc => 
+                        `• ${loc.city}${loc.country ? ', ' + loc.country : ''} ${loc.is_primary ? '⭐' : ''}`
+                    ).join('\n');
+                    alert(`Saved Locations:\n\n${locationsHtml}`);
+                } else {
+                    alert('No saved locations for this user');
+                }
+            } catch (error) {
+                alert('Error loading locations');
+            }
+        }
+        
+        function viewUserDetails() {
+            const content = document.getElementById('user-details-content');
+            content.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-slate-700 mb-3">Account Information</h4>
+                        <dl class="space-y-2 text-sm">
+                            <div class="flex justify-between"><dt class="text-slate-600">User ID:</dt><dd class="font-mono">${currentEditUserData.id}</dd></div>
+                            <div class="flex justify-between"><dt class="text-slate-600">Username:</dt><dd class="font-medium">${currentEditUserData.username}</dd></div>
+                            <div class="flex justify-between"><dt class="text-slate-600">Email:</dt><dd>${currentEditUserData.email}</dd></div>
+                            <div class="flex justify-between"><dt class="text-slate-600">Role:</dt><dd class="capitalize">${currentEditUserData.role}</dd></div>
+                            <div class="flex justify-between"><dt class="text-slate-600">Status:</dt><dd>${currentEditUserData.is_active ? '✅ Active' : '❌ Inactive'}</dd></div>
+                        </dl>
+                    </div>
+                    
+                    <div class="bg-slate-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-slate-700 mb-3">Personal Information</h4>
+                        <dl class="space-y-2 text-sm">
+                            <div class="flex justify-between"><dt class="text-slate-600">Full Name:</dt><dd>${currentEditUserData.full_name || 'Not set'}</dd></div>
+                            <div class="flex justify-between"><dt class="text-slate-600">Phone:</dt><dd>${currentEditUserData.phone_number || 'Not set'}</dd></div>
+                            <div class="flex justify-between"><dt class="text-slate-600">Location:</dt><dd>${currentEditUserData.location || 'Not set'}</dd></div>
+                        </dl>
+                    </div>
+                    
+                    <div class="bg-slate-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-slate-700 mb-3">Activity Timestamps</h4>
+                        <dl class="space-y-2 text-sm">
+                            <div class="flex justify-between"><dt class="text-slate-600">Created:</dt><dd>${new Date(currentEditUserData.created_at).toLocaleString()}</dd></div>
+                            <div class="flex justify-between"><dt class="text-slate-600">Last Login:</dt><dd>${currentEditUserData.last_login ? new Date(currentEditUserData.last_login).toLocaleString() : 'Never'}</dd></div>
+                        </dl>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('user-details-modal').classList.remove('hidden');
+        }
+        
+        function closeDetailsModal() {
+            document.getElementById('user-details-modal').classList.add('hidden');
+        }
+        
+        async function runPredefinedQuery(queryType) {
+            let filtered = [];
+            
+            switch(queryType) {
+                case 'never_logged_in':
+                    filtered = allUsersData.filter(u => !u.last_login);
+                    break;
+                case 'inactive_30days':
+                    const thirtyDaysAgo = new Date();
+                    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+                    filtered = allUsersData.filter(u => !u.last_login || new Date(u.last_login) < thirtyDaysAgo);
+                    break;
+                case 'new_today':
+                    const today = new Date().toDateString();
+                    filtered = allUsersData.filter(u => new Date(u.created_at).toDateString() === today);
+                    break;
+                case 'admins':
+                    filtered = allUsersData.filter(u => u.role === 'admin');
+                    break;
+                case 'no_phone':
+                    filtered = allUsersData.filter(u => !u.phone_number);
+                    break;
+            }
+            
+            displayQueryResults(filtered, queryType);
+        }
+        
+        function displayQueryResults(users, queryType) {
+            const section = document.getElementById('query-results-section');
+            const table = document.getElementById('query-results-table');
+            
+            section.classList.remove('hidden');
+            
+            if (users.length === 0) {
+                table.innerHTML = '<p class="text-center py-8 text-slate-500">No users found matching this query</p>';
+                return;
+            }
+            
+            let html = `<p class="mb-4 font-semibold">Found ${users.length} user(s)</p><table class="w-full"><thead class="bg-slate-100"><tr>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700">ID</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700">Username</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700">Email</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700">Role</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700">Created</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-700">Last Login</th>
+            </tr></thead><tbody>`;
+            
+            users.forEach(u => {
+                html += `<tr class="border-t hover:bg-slate-50">
+                    <td class="px-4 py-2">${u.id}</td>
+                    <td class="px-4 py-2 font-medium">${u.username}</td>
+                    <td class="px-4 py-2">${u.email}</td>
+                    <td class="px-4 py-2">${u.role}</td>
+                    <td class="px-4 py-2">${new Date(u.created_at).toLocaleDateString()}</td>
+                    <td class="px-4 py-2">${u.last_login ? new Date(u.last_login).toLocaleDateString() : 'Never'}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table>';
+            table.innerHTML = html;
+        }
+        
+        function closeQueryResults() {
+            document.getElementById('query-results-section').classList.add('hidden');
+        }
+        
+        function openCustomQuery() {
+            alert('Custom query builder - allows you to build complex SQL-like queries for user data');
+        }
+        
+        function logout() {
+            localStorage.removeItem('session_token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+        
+        function exportData() {
+            exportUsers();
+        }
+        
+        function viewSystemLogs() {
+            switchTab('activity');
+        }
+
+        // ===== SMS ALERTS FUNCTIONS =====
+        
+        // Character count for alert message
+        document.addEventListener('DOMContentLoaded', () => {
+            const messageInput = document.getElementById('alert-message');
+            const charCount = document.getElementById('char-count');
+            const previewText = document.getElementById('preview-text');
+            
+            if (messageInput) {
+                messageInput.addEventListener('input', () => {
+                    const length = messageInput.value.length;
+                    charCount.textContent = `${length}/160`;
+                    
+                    if (length > 160) {
+                        charCount.classList.add('text-red-600', 'font-bold');
+                    } else {
+                        charCount.classList.remove('text-red-600', 'font-bold');
+                    }
+                    
+                    updateAlertPreview();
+                });
+            }
+            
+            // Update preview when other fields change
+            ['alert-type', 'alert-city', 'alert-risk-level'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('change', updateAlertPreview);
+                }
+            });
+        });
+        
+        function updateAlertPreview() {
+            const message = document.getElementById('alert-message').value;
+            const city = document.getElementById('alert-city').value;
+            const riskLevel = document.getElementById('alert-risk-level').value;
+            
+            let preview = '🚨 DISASTER ALERT';
+            if (city) preview += ` - ${city}`;
+            if (riskLevel) preview += `\nRisk Level: ${riskLevel}`;
+            if (message) preview += `\n${message}`;
+            else preview += '\n(Your message will appear here)';
+            
+            document.getElementById('preview-text').textContent = preview;
+        }
+        
+        async function loadAlertStatus() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/alert-status`, {
+                    headers: { 'Authorization': sessionToken }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const alertSystem = data.alert_system;
+                    
+                    document.getElementById('alert-total-users').textContent = alertSystem.total_users;
+                    document.getElementById('alert-sms-enabled').textContent = alertSystem.users_with_sms_enabled;
+                    
+                    const statusEl = document.getElementById('alert-twilio-status');
+                    if (alertSystem.twilio_configured) {
+                        statusEl.innerHTML = `<span class="text-green-600">✓ Active</span><br><span class="text-xs text-slate-500">${alertSystem.twilio_number}</span>`;
+                    } else {
+                        statusEl.innerHTML = '<span class="text-red-600">✗ Not Configured</span>';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading alert status:', error);
+                document.getElementById('alert-twilio-status').innerHTML = '<span class="text-red-600">Error</span>';
+            }
+        }
+        
+        async function sendTestAlert() {
+            const message = document.getElementById('alert-message').value.trim();
+            
+            if (!message) {
+                alert('Please enter a message first');
+                return;
+            }
+            
+            if (!confirm('Send a test alert to your phone number?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/send-test-alert`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': sessionToken
+                    },
+                    body: JSON.stringify({ message })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    alert(`✓ Test alert sent successfully!\n\nSID: ${data.sid}`);
+                } else {
+                    alert(`Failed to send test alert:\n${data.message}`);
+                }
+            } catch (error) {
+                alert('Error sending test alert: ' + error.message);
+            }
+        }
+        
+        async function sendBroadcastAlert() {
+            const message = document.getElementById('alert-message').value.trim();
+            const alertType = document.getElementById('alert-type').value;
+            const city = document.getElementById('alert-city').value.trim();
+            const riskLevel = document.getElementById('alert-risk-level').value;
+            
+            if (!message) {
+                alert('Please enter an alert message');
+                return;
+            }
+            
+            if (message.length > 160) {
+                alert('Message is too long. SMS messages must be 160 characters or less.');
+                return;
+            }
+            
+            const statusResponse = await fetch(`${API_BASE_URL}/admin/alert-status`, {
+                headers: { 'Authorization': sessionToken }
+            });
+            const statusData = await statusResponse.json();
+            const userCount = statusData.alert_system.users_with_sms_enabled;
+            
+            if (userCount === 0) {
+                alert('No users have SMS alerts enabled. Cannot send broadcast.');
+                return;
+            }
+            
+            const confirmMsg = `⚠️ WARNING: This will send an SMS to ${userCount} user(s).\n\nAre you absolutely sure you want to proceed?`;
+            if (!confirm(confirmMsg)) {
+                return;
+            }
+            
+            // Second confirmation
+            if (!confirm('Final confirmation: Send this alert to all users?')) {
+                return;
+            }
+            
+            // Show loading
+            const originalBtn = event.target;
+            const originalText = originalBtn.textContent;
+            originalBtn.disabled = true;
+            originalBtn.textContent = '📡 Sending...';
+            originalBtn.classList.add('opacity-50');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin/send-alert`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': sessionToken
+                    },
+                    body: JSON.stringify({
+                        message,
+                        alert_type: alertType,
+                        city,
+                        risk_level: riskLevel
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const results = data.results;
+                    let resultMsg = `✓ Alert Broadcast Complete!\n\n`;
+                    resultMsg += `Total Users: ${results.total_users}\n`;
+                    resultMsg += `✓ Sent: ${results.sent}\n`;
+                    resultMsg += `✗ Failed: ${results.failed}\n`;
+                    
+                    alert(resultMsg);
+                    
+                    // Add to history
+                    addAlertToHistory({
+                        message,
+                        city,
+                        riskLevel,
+                        sent: results.sent,
+                        failed: results.failed,
+                        timestamp: new Date().toISOString()
+                    });
+                    
+                    // Clear form
+                    document.getElementById('alert-message').value = '';
+                    document.getElementById('alert-city').value = '';
+                    document.getElementById('alert-risk-level').value = '';
+                    updateAlertPreview();
+                } else {
+                    alert(`Failed to send broadcast:\n${data.message}`);
+                }
+            } catch (error) {
+                alert('Error sending broadcast: ' + error.message);
+            } finally {
+                originalBtn.disabled = false;
+                originalBtn.textContent = originalText;
+                originalBtn.classList.remove('opacity-50');
+            }
+        }
+        
+        function addAlertToHistory(alert) {
+            const historyDiv = document.getElementById('alert-history');
+            
+            // Remove "no alerts" message if present
+            if (historyDiv.textContent.includes('No alerts sent yet')) {
+                historyDiv.innerHTML = '';
+            }
+            
+            const alertCard = document.createElement('div');
+            alertCard.className = 'bg-slate-50 rounded-lg p-4 border border-slate-200';
+            alertCard.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <span class="font-semibold text-slate-900">${alert.city || 'General Alert'}</span>
+                        ${alert.riskLevel ? `<span class="ml-2 text-xs bg-red-100 text-red-700 px-2 py-1 rounded">${alert.riskLevel}</span>` : ''}
+                    </div>
+                    <span class="text-xs text-slate-500">${new Date(alert.timestamp).toLocaleString()}</span>
+                </div>
+                <p class="text-sm text-slate-700 mb-2">${alert.message}</p>
+                <div class="flex gap-4 text-xs text-slate-600">
+                    <span>✓ Sent: ${alert.sent}</span>
+                    <span>✗ Failed: ${alert.failed}</span>
+                </div>
+            `;
+            
+            historyDiv.insertBefore(alertCard, historyDiv.firstChild);
+            
+            // Keep only last 10 alerts
+            while (historyDiv.children.length > 10) {
+                historyDiv.removeChild(historyDiv.lastChild);
+            }
+        }
+    </script>
+    
+</body>
+</html>

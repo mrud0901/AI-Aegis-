@@ -1,0 +1,9 @@
+.env
+pyvenv.cfg
+*.db
+.venv
+users.db
+__pycache__/
+*.pkl
+models/
+
