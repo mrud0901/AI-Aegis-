@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/index.py",
+      "use": "@vercel/python"
+    },
+    {
+      "src": "frontend/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    { "src": "/predict(.*)", "dest": "api/index.py" },
+    { "src": "/api/(.*)", "dest": "api/index.py" },
+    { "src": "/auth/(.*)", "dest": "api/index.py" },
+    { "src": "/admin/(.*)", "dest": "api/index.py" },
+    { "src": "/dashboard.html", "dest": "frontend/dashboard.html" },
+    { "src": "/admin.html", "dest": "frontend/admin.html" },
+    { "src": "/login.html", "dest": "frontend/login.html" },
+    { "src": "/signup.html", "dest": "frontend/signup.html" },
+    { "src": "/imgorvideos/(.*)", "dest": "frontend/imgorvideos/$1" },
+    { "src": "/(.*)", "dest": "frontend/index.html" }
+  ]
+}

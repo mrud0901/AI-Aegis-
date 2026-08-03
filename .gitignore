@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+
+# Env secrets — NEVER commit
+.env
+
+# SQLite databases
+*.db
+*.sqlite3
+
+# ML model files (too large for git/Vercel)
+*.pkl
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Vercel
+.vercel

@@ -1,9 +1,16 @@
-.env
-pyvenv.cfg
-*.db
-.venv
-users.db
 __pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+.env
+disaster_predictions.db
+users.db
+*.log
+.DS_Store
 *.pkl
-models/
+migrations/
 
