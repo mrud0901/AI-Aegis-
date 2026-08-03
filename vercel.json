@@ -11,10 +11,13 @@
     }
   ],
   "routes": [
-    { "src": "/predict(.*)", "dest": "api/index.py" },
-    { "src": "/api/(.*)", "dest": "api/index.py" },
     { "src": "/auth/(.*)", "dest": "api/index.py" },
+    { "src": "/user/(.*)", "dest": "api/index.py" },
     { "src": "/admin/(.*)", "dest": "api/index.py" },
+    { "src": "/predict", "dest": "api/index.py" },
+    { "src": "/history", "dest": "api/index.py" },
+    { "src": "/statistics", "dest": "api/index.py" },
+    { "src": "/send-alert", "dest": "api/index.py" },
     { "src": "/dashboard.html", "dest": "frontend/dashboard.html" },
     { "src": "/admin.html", "dest": "frontend/admin.html" },
     { "src": "/login.html", "dest": "frontend/login.html" },
